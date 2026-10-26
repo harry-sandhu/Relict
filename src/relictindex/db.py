@@ -1,4 +1,4 @@
-"""SQLite storage layer for Global. Local-first, single file, no network."""
+"""SQLite storage layer for Relict. Local-first, single file, no network."""
 from __future__ import annotations
 
 import json

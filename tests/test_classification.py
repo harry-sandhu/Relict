@@ -1,6 +1,6 @@
 import json
 
-from globalindex import classify, db as db_mod, indexer
+from relictindex import classify, db as db_mod, indexer
 
 
 def test_typescript_extension_not_misclassified_as_video():

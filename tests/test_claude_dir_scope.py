@@ -1,5 +1,5 @@
-from globalindex import indexer
-from globalindex.config import ScanScope
+from relictindex import indexer
+from relictindex.config import ScanScope
 
 
 def test_claude_internal_dirs_never_scanned(tmp_path):
@@ -39,7 +39,7 @@ def test_claude_internal_dirs_never_scanned(tmp_path):
     assert "shell-snapshots" not in all_warnings
     assert summary.by_type.get("skill", 0) == 1
 
-    import globalindex.scanner as scanner_mod
+    import relictindex.scanner as scanner_mod
     seen_paths = {
         e.path for e in scanner_mod.walk(scope)
         if hasattr(e, "path") and isinstance(e, scanner_mod.FileEntry)

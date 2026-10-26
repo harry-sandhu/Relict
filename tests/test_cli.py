@@ -1,7 +1,7 @@
 import io
 import sys
 
-from globalindex import cli, db as db_mod, indexer
+from relictindex import cli, db as db_mod, indexer
 
 
 def _capture(func, *args, **kwargs):

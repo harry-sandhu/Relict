@@ -1,28 +1,28 @@
 # Troubleshooting
 
-**`global: command not found`**
+**`relict: command not found`**
 Activate the venv: `source /home/primordic/projects/Global/.venv/bin/activate`.
-Or call it directly: `/home/primordic/projects/Global/.venv/bin/global ...`.
+Or call it directly: `/home/primordic/projects/Global/.venv/bin/relict ...`.
 
-**`global map` says the dashboard isn't built**
-Run `cd dashboard && npm install && npm run build` once, then `global map`
+**`relict map` says the dashboard isn't built**
+Run `cd dashboard && npm install && npm run build` once, then `relict map`
 again.
 
 **Dashboard loads but shows "Could not load data.json"**
 You opened `dist/index.html` directly as a `file://` URL, or the server
-isn't running. `data.json` is fetched over HTTP; use `global map`, which
+isn't running. `data.json` is fetched over HTTP; use `relict map`, which
 starts a localhost server, rather than opening the file directly.
 
 **A scan is slow**
 Most of the cost is directory traversal across a large home directory.
-Narrow scope with `--root` while iterating, and check `global status`
+Narrow scope with `--root` while iterating, and check `relict status`
 afterward for `dirs_excluded` — if it's low, your exclusion list probably
 isn't catching a large noisy directory (large data dumps, model weight
-caches, etc.); add it via `--exclude NAME` or `~/.global/config.toml`.
+caches, etc.); add it via `--exclude NAME` or `~/.relict/config.toml`.
 
 **A tool/project you know exists doesn't show up in search**
-Run `global scan` (not just `--dry-run`) so it's actually written, then
-`global status` to confirm `total_records` grew. If it's in a directory
+Run `relict scan` (not just `--dry-run`) so it's actually written, then
+`relict status` to confirm `total_records` grew. If it's in a directory
 whose basename starts with `.` (other than `.claude`/`.github`), it's
 excluded by default — add it to `ALLOWED_HIDDEN_DIR_NAMES` equivalent via
 config, or move it, or ask for that exclusion rule to be relaxed.
@@ -34,16 +34,16 @@ description usually means no README/manifest `description` field was
 found, or the file was too large/binary to analyze (`scan_status`).
 
 **I want to undo a scan**
-Delete `data/global.db` (and the `-wal`/`-shm` files next to it if
+Delete `data/relict.db` (and the `-wal`/`-shm` files next to it if
 present). Nothing outside this repo is touched by that deletion — your
-original files are never modified by Global in the first place.
+original files are never modified by Relict in the first place.
 
 **Permission errors during scan**
 Expected for some system/app directories; they're recorded as
 `scan_status = error` with a warning, and scanning continues. Check
-`global scan`'s "Sample warnings" output, or query
+`relict scan`'s "Sample warnings" output, or query
 `SELECT path, warnings FROM records WHERE scan_status='error'` directly
-against `data/global.db` with the `sqlite3` CLI.
+against `data/relict.db` with the `sqlite3` CLI.
 
 **`.ts` files show up as `component` (TypeScript), not video**
 `.ts` is ambiguous between TypeScript source and MPEG transport-stream
@@ -55,7 +55,7 @@ path (read up to the 300KB cap to detect it's binary, never decoded as
 video) and end up classified as a generic `component` with no
 description — this is a known, accepted tradeoff, not a bug.
 
-**Why doesn't Global index my Claude Code session history / shell snapshots?**
+**Why doesn't Relict index my Claude Code session history / shell snapshots?**
 On purpose. `~/.claude/` holds developer-authored content (skills, agents,
 commands, hooks, plugins, settings) right alongside Claude Code's own
 session/runtime data (conversation transcripts in `projects/`, env-var
@@ -69,7 +69,7 @@ ever pasted into a session. This applies to every `.claude/` directory
 found (home or per-project), not just `~/.claude`.
 
 **I suspect a secret leaked into the index**
-Search for it: `global search "<suspected value>"`. If found, report
+Search for it: `relict search "<suspected value>"`. If found, report
 which file/parser let it through (open an issue in your own notes, or fix
 `secrets.SENSITIVE_FILENAME_PATTERNS` / `secrets.redact` and re-scan).
 Sensitive files (`.env*`, private keys, credential stores) are supposed

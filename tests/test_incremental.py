@@ -1,7 +1,7 @@
 import time
 
-from globalindex import db as db_mod, indexer
-from globalindex.config import ScanScope
+from relictindex import db as db_mod, indexer
+from relictindex.config import ScanScope
 
 
 def test_removed_file_marked_missing_not_deleted(tmp_path, test_db):

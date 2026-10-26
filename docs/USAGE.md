@@ -2,9 +2,9 @@
 
 All commands are read-only with respect to your source files. `scan`
 (without `--dry-run`) is the only command that writes anything, and it
-only writes to `data/global.db`.
+only writes to `data/relict.db`.
 
-## `global scan [--dry-run] [--root PATH ...] [--exclude NAME ...]`
+## `relict scan [--dry-run] [--root PATH ...] [--exclude NAME ...]`
 
 Walks the configured roots (default: `~`), classifies every file, and
 (unless `--dry-run`) upserts records/relationships into the index. Safe to
@@ -15,29 +15,29 @@ existed in a previous scan but are no longer found are marked
 `scan_status = missing`, never deleted.
 
 ```bash
-global scan --dry-run                      # preview, no writes
-global scan --dry-run --root ~/projects     # preview a narrower scope
-global scan --root ~/projects --root ~/.claude
-global scan --exclude "my_big_cache_dir"
+relict scan --dry-run                      # preview, no writes
+relict scan --dry-run --root ~/projects     # preview a narrower scope
+relict scan --root ~/projects --root ~/.claude
+relict scan --exclude "my_big_cache_dir"
 ```
 
-## `global search "<query>"`
+## `relict search "<query>"`
 
 Full-text search (SQLite FTS5 with a fallback to `LIKE` if FTS can't parse
 the query) over name, description, capabilities, dependencies, language,
 and path. Matches on capability/intent, not just exact names:
 
 ```bash
-global search "audio denoising"
-global search "image resize"
-global search "API authentication"
+relict search "audio denoising"
+relict search "image resize"
+relict search "API authentication"
 ```
 
 Each result prints its real path. **Open and read that file before
 claiming it can be reused** — the index stores a classification, not a
 guarantee.
 
-## `global show <id-or-path>`
+## `relict show <id-or-path>`
 
 Full record for one tool/project/skill/etc., plus every relationship it
 participates in (`contains`, `depends_on`, `shares_component_with`, ...)
@@ -45,23 +45,23 @@ and their confidence (`verified` = derived directly from the filesystem;
 `inferred` = pattern/heuristic match, e.g. a dependency name match).
 
 ```bash
-global show 279971b3da26bac2a7c4b87a92f7e6f5e7ee5a20
-global show /home/primordic/.claude/skills/audio-denoising/SKILL.md
+relict show 279971b3da26bac2a7c4b87a92f7e6f5e7ee5a20
+relict show /home/primordic/.claude/skills/audio-denoising/SKILL.md
 ```
 
-## `global status`
+## `relict status`
 
 Record counts by type, relationship count, and details of the last scan
 run. Good first command to sanity-check the index is populated and fresh.
 
-## `global verify`
+## `relict verify`
 
 Read-only health check: for every indexed path, confirms it still exists
 and that size/mtime still match what's recorded, without writing
 anything. Use this between scans to see how stale the index is before
 deciding whether to re-scan.
 
-## `global map [--port N] [--no-browser] [--export-only]`
+## `relict map [--port N] [--no-browser] [--export-only]`
 
 Exports the current index to `dashboard/dist/data.json` and serves the
 built dashboard on `http://127.0.0.1:8743` (localhost only). Requires
@@ -76,7 +76,7 @@ red are flagged `missing` on the last scan.
 
 ## Configuration
 
-Drop a `config.toml` at `~/.global/config.toml` (or `global.toml` in this
+Drop a `config.toml` at `~/.relict/config.toml` (or `relict.toml` in this
 repo's root) to override defaults without editing source:
 
 ```toml

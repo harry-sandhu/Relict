@@ -7,7 +7,7 @@ nodes would be both unreadable and unusably slow in a browser, so the
 graph export deliberately shows the *architectural* layer -- projects,
 tools, skills, agents, and top-level READMEs -- plus dependency and
 shared-component relationships rolled up to the project level. Everything
-else stays fully searchable via `global search` / `global show`; it's
+else stays fully searchable via `relict search` / `relict show`; it's
 just not drawn as its own node.
 """
 from __future__ import annotations

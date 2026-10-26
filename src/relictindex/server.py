@@ -13,7 +13,7 @@ def serve_dashboard(dist_dir: Path, port: int = 8743, open_browser: bool = True)
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(dist_dir))
     with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as httpd:
         url = f"http://127.0.0.1:{port}/"
-        print(f"Global dashboard serving at {url} (Ctrl+C to stop)")
+        print(f"Relict dashboard serving at {url} (Ctrl+C to stop)")
         if open_browser:
             try:
                 webbrowser.open(url)

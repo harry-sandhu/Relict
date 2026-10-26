@@ -318,7 +318,7 @@ export default function App() {
       <div className="centered">
         <p>Could not load data.json: {error}</p>
         <p>
-          Run <code>global map</code> from the Global project root to refresh it.
+          Run <code>relict map</code> from the Relict project root to refresh it.
         </p>
       </div>
     );
@@ -342,8 +342,8 @@ export default function App() {
 
       <header className="topbar">
         <div className="brand">
-          <span className="brandMark" />
-          <h1>Global</h1>
+          <span className="brandMark" aria-hidden="true" />
+          <h1>Relict</h1>
         </div>
         <div className="searchWrap">
           <input

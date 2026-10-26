@@ -8,7 +8,7 @@ function systemPrefersDark(): boolean {
 
 function readStored(): ThemeChoice {
   try {
-    const v = localStorage.getItem("global-theme");
+    const v = localStorage.getItem("relict-theme");
     if (v === "light" || v === "dark") return v;
   } catch {
     /* ignore */
@@ -34,8 +34,8 @@ export function useTheme(): { mode: "light" | "dark"; choice: ThemeChoice; cycle
     if (choice === "system") root.removeAttribute("data-theme");
     else root.setAttribute("data-theme", choice);
     try {
-      if (choice === "system") localStorage.removeItem("global-theme");
-      else localStorage.setItem("global-theme", choice);
+      if (choice === "system") localStorage.removeItem("relict-theme");
+      else localStorage.setItem("relict-theme", choice);
     } catch {
       /* ignore */
     }

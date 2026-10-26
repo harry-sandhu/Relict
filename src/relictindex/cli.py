@@ -11,8 +11,8 @@ from . import config, db as db_mod, indexer
 from .exporter import export_graph
 from .server import serve_dashboard
 
-GLOBAL_ROOT = Path(__file__).resolve().parents[2]
-DASHBOARD_DIST = GLOBAL_ROOT / "dashboard" / "dist"
+RELICT_ROOT = Path(__file__).resolve().parents[2]
+DASHBOARD_DIST = RELICT_ROOT / "dashboard" / "dist"
 DASHBOARD_DATA = DASHBOARD_DIST / "data.json"
 
 
@@ -58,7 +58,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
     if args.dry_run:
         print()
         print("Dry run only -- nothing was written to the index.")
-        print("Run `global scan` (without --dry-run) to commit this scope to the index.")
+        print("Run `relict scan` (without --dry-run) to commit this scope to the index.")
     return 0
 
 
@@ -120,7 +120,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         print(f"  files_seen={ls['files_seen']} written={ls['files_written']} "
               f"skipped={ls['files_skipped']} errors={ls['errors']}")
     else:
-        print("\nNo scan has been run yet. Try: global scan --dry-run")
+        print("\nNo scan has been run yet. Try: relict scan --dry-run")
     return 0
 
 
@@ -154,7 +154,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     print(f"  missing now:      {missing}")
     print(f"  already flagged missing: {already_missing}")
     if drift_sample:
-        print("\nSample drift (run `global scan` to refresh):")
+        print("\nSample drift (run `relict scan` to refresh):")
         for line in drift_sample:
             print(f"  {line}")
     return 0
@@ -164,7 +164,7 @@ def cmd_map(args: argparse.Namespace) -> int:
     conn = db_mod.connect()
     if not DASHBOARD_DIST.is_dir():
         print(
-            "Dashboard is not built yet. From the Global project root run:\n"
+            "Dashboard is not built yet. From the Relict project root run:\n"
             "  cd dashboard && npm install && npm run build",
             file=sys.stderr,
         )
@@ -178,7 +178,7 @@ def cmd_map(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="global", description="Local-first developer tool index.")
+    p = argparse.ArgumentParser(prog="relict", description="Local-first developer tool index.")
     sub = p.add_subparsers(dest="command", required=True)
 
     sp = sub.add_parser("scan", help="Scan configured roots and update the index.")

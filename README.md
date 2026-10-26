@@ -1,18 +1,23 @@
-# Global
+# Relict
 
 A local-first, **read-only** index of the tools, scripts, projects, Claude
 Code skills/agents, and libraries already on this machine — so Claude Code
 (or you) can check "do I already have something for this?" before building
-it again.
+it again. The name is literal: a relict is a surviving fragment of
+something built before — this is a map of everything you've already built,
+not something that watches or changes it.
 
 - Scans once, incrementally thereafter; never modifies, moves, deletes, or
   executes anything it finds.
 - Never opens image/video/audio file contents — filesystem metadata only.
-- Never reads `.env*`, private keys, or other credential-shaped files.
-- Stores everything in one local SQLite file (`data/global.db`) — no
+- Never reads `.env*`, private keys, or other credential-shaped files, and
+  excludes `.claude/`'s own session transcripts, shell snapshots, and env
+  dumps from scanning entirely (see the safety table below).
+- Stores everything in one local SQLite file (`data/relict.db`) — no
   network calls, no external services.
-- Searchable from the CLI (`global search "..."`) and visually, in an
-  offline dashboard (`global map`).
+- Searchable from the CLI (`relict search "..."`) and visually, in an
+  offline dashboard (`relict map`) with a force-directed graph, click-to-
+  drill-down local views, and shareable deep links.
 
 See [`docs/SETUP.md`](docs/SETUP.md) to install, [`docs/USAGE.md`](docs/USAGE.md)
 for the full command reference, [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
@@ -27,11 +32,34 @@ automatically).
 python3 -m venv .venv && source .venv/bin/activate && pip install -e ".[dev]"
 cd dashboard && npm install && npm run build && cd ..
 
-global scan --dry-run      # see what would be indexed/excluded, writes nothing
-global scan                # commit it
-global search "audio denoising"
-global map                 # visual graph at http://127.0.0.1:8743
+relict scan --dry-run      # see what would be indexed/excluded, writes nothing
+relict scan                # commit it
+relict search "audio denoising"
+relict map                 # visual graph at http://127.0.0.1:8743
 ```
+
+## The dashboard
+
+`relict map` opens a full-screen force-directed graph of the architecture
+layer (projects, tools, skills, agents, READMEs, and their dependency /
+shared-component links) with everything else — stats, filters, node detail
+— as floating drawers rather than fixed panels, so the graph itself stays
+the primary view. A few things worth knowing:
+
+- **Click a node → "Focus on this node"** drills into a local view centered
+  on just that node and its neighbors (1 or 2 hops), with a breadcrumb
+  trail back out. The camera flies there; nothing is removed from the
+  graph, the rest just dims into the background.
+- **Search box** finds any indexed node by name, path, description, or
+  language; the **Jump to** combobox in the Filters drawer is a full
+  keyboard/screen-reader path to any node, since the canvas itself is a
+  mouse/touch surface.
+- **Connectivity filters** (min-connections presets, orphans-only) declutter
+  a few-thousand-node graph down to what matters for the question you're
+  asking.
+- **Deep links**: a focused view's URL (`?focus=<id>&hops=N`) is shareable
+  and restores exactly that view on load.
+- Exports the current view as a PNG.
 
 ## Safety guarantees, and how they're tested
 
@@ -48,16 +76,35 @@ global map                 # visual graph at http://127.0.0.1:8743
 
 Run them yourself: `source .venv/bin/activate && python -m pytest tests/ -v`.
 
+## Accessibility
+
+The dashboard's core interaction (the graph) is a `<canvas>`, which is a
+mouse/touch surface by nature — so every action the canvas offers has a
+real keyboard/screen-reader equivalent rather than being canvas-only:
+
+- Clickable elements are real `<button>`s, not `span`/`li`/`div` with
+  `onClick` — they're focusable, operable with Enter/Space, and announced
+  correctly by assistive tech.
+- The **Jump to** combobox (ARIA `combobox`/`listbox`/`option` pattern,
+  arrow-key navigation, type-to-filter) is a complete keyboard path to any
+  node on the map.
+- A live region announces the selected node (name, type, relationship
+  count) on selection, mirroring what the detail panel shows visually.
+- Drawer and breadcrumb entrance motion respects `prefers-reduced-motion`.
+- Mobile: tap targets are sized for touch, drawers go edge-to-edge instead
+  of a narrow sliver, and the graph's auto-fit padding scales with the
+  viewport instead of eating a fixed amount of a small screen.
+
 ## Status
 
 Implemented and tested: scanner, classifier, manifest analyzers, SQLite
 index + FTS5 search, CLI (`scan`/`search`/`show`/`status`/`verify`/`map`),
-incremental rescans, React/TypeScript graph dashboard.
+incremental rescans, the React/TypeScript dashboard described above.
 
 Not implemented (noted here rather than silently skipped): a filesystem
 watcher for live updates (`watchdog` is listed as an optional dependency
 but no watcher process exists yet — rescanning today means re-running
-`global scan`), a semantic/embedding search layer (keyword/FTS search only,
+`relict scan`), a semantic/embedding search layer (keyword/FTS search only,
 per the brief's "start with reliable local search before introducing
 optional embeddings"), and the optional MCP server described in
 `docs/CLAUDE_INTEGRATION.md` (deliberately not built or registered without

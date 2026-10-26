@@ -1,7 +1,7 @@
 # Architecture
 
 ```
-src/globalindex/
+src/relictindex/
   config.py     default scan roots, exclusions, size/depth limits, safety toggles
   secrets.py    sensitive-filename detection + text redaction
   hashing.py    stable record ids (sha1 of path), content hashing (sha256)
@@ -19,7 +19,7 @@ src/globalindex/
   db.py         SQLite schema, upserts, FTS5 search, stats
   exporter.py   SQLite -> single data.json for the dashboard
   server.py     localhost-only static file server (stdlib http.server)
-  cli.py        `global scan|search|show|map|status|verify`
+  cli.py        `relict scan|search|show|map|status|verify`
 
 dashboard/      Vite + React + TypeScript, d3-force graph on <canvas>,
                 reads ./data.json at runtime, no backend required
@@ -38,9 +38,9 @@ dashboard/      Vite + React + TypeScript, d3-force graph on <canvas>,
      │  ├─ dry_run=True  → ScanSummary only, nothing written
      │  └─ dry_run=False → db.upsert_record / upsert_relationship
      ▼
- SQLite (data/global.db)
+ SQLite (data/relict.db)
      │
-     ├─ global search / show / status / verify  (direct SQL)
+     ├─ relict search / show / status / verify  (direct SQL)
      └─ exporter.export_graph() → dashboard/dist/data.json → browser
 ```
 
@@ -56,7 +56,7 @@ dashboard/      Vite + React + TypeScript, d3-force graph on <canvas>,
 - **Canvas instead of SVG/WebGL for the graph**: handles a few thousand
   nodes smoothly without the dependency weight of Three.js/WebGL, and
   degrades gracefully — it's drawing circles and lines, not 3D geometry.
-- **No backend process for the dashboard**: `global map` just refreshes a
+- **No backend process for the dashboard**: `relict map` just refreshes a
   static JSON file next to the built dashboard and serves both with
   `http.server`. The dashboard works from that file alone if opened later
   without re-running the exporter (shows the last export).

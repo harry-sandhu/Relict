@@ -9,7 +9,7 @@
   --text-muted: #898781;
   --border: rgba(255, 255, 255, 0.1);
   --gridline: #2c2c2a;
-  --accent: #3987e5;
+  --accent: #ab6424;
   --radius: 10px;
 }
 
@@ -25,7 +25,7 @@
     --text-muted: #898781;
     --border: rgba(11, 11, 11, 0.1);
     --gridline: #e1e0d9;
-    --accent: #2a78d6;
+    --accent: #a1591e;
   }
 }
 :root[data-theme="light"] {
@@ -39,7 +39,7 @@
   --text-muted: #898781;
   --border: rgba(11, 11, 11, 0.1);
   --gridline: #e1e0d9;
-  --accent: #2a78d6;
+  --accent: #a1591e;
 }
 
 * { box-sizing: border-box; }
@@ -85,8 +85,11 @@ body {
 }
 .brand { display: flex; align-items: center; gap: 8px; }
 .brandMark {
-  width: 16px; height: 16px; border-radius: 5px;
-  background: linear-gradient(135deg, var(--accent), #6250d6);
+  /* An irregular fragment, not a rounded app-icon square -- a relict is a
+     surviving piece of something, not a clean geometric default. */
+  width: 18px; height: 18px;
+  background: linear-gradient(135deg, var(--accent), #6b3410);
+  clip-path: polygon(30% 0%, 100% 20%, 78% 100%, 0% 72%, 8% 25%);
   flex: none;
 }
 .topbar h1 { font-size: 15px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
@@ -299,7 +302,7 @@ body {
   background: none; border: none; color: var(--text-primary);
   font-size: 12.5px; padding: 6px 8px; border-radius: 6px; cursor: pointer;
 }
-.combobox-option.active, .combobox-option:hover { background: rgba(57,135,229,0.15); }
+.combobox-option.active, .combobox-option:hover { background: rgba(171,100,36,0.18); }
 .combobox-empty { padding: 10px 8px; color: var(--text-muted); font-size: 12px; }
 
 .degreeSteps { display: flex; gap: 4px; flex-wrap: wrap; background: var(--surface-2); border-radius: 8px; padding: 3px; }
@@ -319,7 +322,7 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
   background: none; border: none; color: var(--text-primary); font-size: 13px;
   padding: 5px 6px; border-radius: 6px; cursor: pointer;
 }
-.matchList button:hover, .matchList button.active { background: rgba(57,135,229,0.15); }
+.matchList button:hover, .matchList button.active { background: rgba(171,100,36,0.18); }
 
 .edgeLegend { list-style: none; margin: 0; padding: 0; font-size: 11.5px; color: var(--text-secondary); }
 .edgeLegend li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }

@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "globalindex"
+name = "relictindex"
 version = "0.1.0"
 description = "Local-first, read-only developer tool discovery and knowledge index."
 requires-python = ">=3.10"
@@ -14,7 +14,7 @@ dev = ["pytest>=7.0"]
 watch = ["watchdog>=3.0"]
 
 [project.scripts]
-global = "globalindex.cli:main"
+relict = "relictindex.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -90,7 +90,7 @@ function GraphView(
         const canvas = canvasRef.current;
         if (!canvas) return;
         const link = document.createElement("a");
-        link.download = `global-map-${new Date().toISOString().slice(0, 10)}.png`;
+        link.download = `relict-map-${new Date().toISOString().slice(0, 10)}.png`;
         link.href = canvas.toDataURL("image/png");
         link.click();
       },

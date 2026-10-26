@@ -21,35 +21,35 @@ npm run build          # produces dashboard/dist/ (static, no server needed)
 cd ..
 ```
 
-This gives you a `global` command inside the venv (`.venv/bin/global`, or
-just `global` once the venv is activated).
+This gives you a `relict` command inside the venv (`.venv/bin/relict`, or
+just `relict` once the venv is activated).
 
 ## First run
 
 ```bash
 source .venv/bin/activate
 
-global scan --dry-run          # preview scope, writes nothing
-global scan                    # commits the scan to data/global.db
-global status
-global search "audio denoising"
-global map                     # opens the dashboard at http://127.0.0.1:8743
+relict scan --dry-run          # preview scope, writes nothing
+relict scan                    # commits the scan to data/relict.db
+relict status
+relict search "audio denoising"
+relict map                     # opens the dashboard at http://127.0.0.1:8743
 ```
 
 ## Where things live
 
-- `data/global.db` — the SQLite index. Delete it to start over; nothing
+- `data/relict.db` — the SQLite index. Delete it to start over; nothing
   outside this repo is ever touched.
 - `dashboard/dist/` — the built dashboard + the exported `data.json`
-  (refreshed each time you run `global map`).
-- `~/.global/config.toml` (optional) — override scan roots/exclusions
-  without editing this repo. See `global.toml.example`.
+  (refreshed each time you run `relict map`).
+- `~/.relict/config.toml` (optional) — override scan roots/exclusions
+  without editing this repo. See `relict.toml.example`.
 
 ## Backup
 
-The entire index is one file: `data/global.db`. Copy it to back it up, or
+The entire index is one file: `data/relict.db`. Copy it to back it up, or
 to move the index between machines. Deleting it does not affect anything
-scanned — the next `global scan` rebuilds it from disk from scratch.
+scanned — the next `relict scan` rebuilds it from disk from scratch.
 
 ## Re-building the dashboard after a frontend change
 
@@ -57,5 +57,5 @@ scanned — the next `global scan` rebuilds it from disk from scratch.
 cd dashboard && npm run build
 ```
 
-`global map` only regenerates `data.json`; it does not rebuild the React
+`relict map` only regenerates `data.json`; it does not rebuild the React
 app, so a UI change needs this step.

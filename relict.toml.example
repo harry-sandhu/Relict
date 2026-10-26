@@ -1,5 +1,5 @@
-# Copy to ~/.global/config.toml (or to ./global.toml in this repo) and edit.
-# Anything not set here falls back to the defaults in src/globalindex/config.py.
+# Copy to ~/.relict/config.toml (or to ./relict.toml in this repo) and edit.
+# Anything not set here falls back to the defaults in src/relictindex/config.py.
 
 [scan]
 roots = ["/home/primordic"]

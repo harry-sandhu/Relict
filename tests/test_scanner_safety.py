@@ -3,7 +3,7 @@ import hashlib
 import os
 from pathlib import Path
 
-from globalindex import indexer, scanner
+from relictindex import indexer, scanner
 
 
 def test_media_files_are_never_opened(scope_for, fake_home, monkeypatch):

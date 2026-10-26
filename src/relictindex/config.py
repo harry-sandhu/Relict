@@ -1,7 +1,7 @@
-"""Default configuration for Global: scan roots, exclusions, safety limits.
+"""Default configuration for Relict: scan roots, exclusions, safety limits.
 
-All of these can be overridden by a user config file at ``~/.global/config.toml``
-or a ``global.toml`` in the project root. Nothing here is executed against
+All of these can be overridden by a user config file at ``~/.relict/config.toml``
+or a ``relict.toml`` in the project root. Nothing here is executed against
 discovered code -- it only controls which paths the read-only scanner visits.
 """
 from __future__ import annotations
@@ -12,10 +12,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 HOME = Path.home()
-GLOBAL_PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DATA_DIR = GLOBAL_PROJECT_ROOT / "data"
-DB_PATH = DATA_DIR / "global.db"
-USER_CONFIG_PATHS = [HOME / ".global" / "config.toml", GLOBAL_PROJECT_ROOT / "global.toml"]
+RELICT_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DATA_DIR = RELICT_PROJECT_ROOT / "data"
+DB_PATH = DATA_DIR / "relict.db"
+USER_CONFIG_PATHS = [HOME / ".relict" / "config.toml", RELICT_PROJECT_ROOT / "relict.toml"]
 
 # Directories never descended into, matched by basename anywhere in the tree.
 DEFAULT_EXCLUDED_DIR_NAMES = {
