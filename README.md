@@ -23,19 +23,37 @@ See [`docs/SETUP.md`](docs/SETUP.md) to install, [`docs/USAGE.md`](docs/USAGE.md
 for the full command reference, [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 for how it's built, [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) for
 common issues, and [`docs/CLAUDE_INTEGRATION.md`](docs/CLAUDE_INTEGRATION.md)
-for the snippet to add to your own `~/.claude/CLAUDE.md` (not applied
+for how to wire this into Claude Code on your own machine (not applied
 automatically).
 
 ## Quickstart
 
+```
+clone  →  open in Claude Code  →  follow SETUP_PROMPT.md
+       →  approve the scan scope  →  build your local index
+       →  configure the integration  →  start asking "do I have this?"
+```
+
+1. `git clone <this-repo-url> relict && cd relict`
+2. Open the directory in Claude Code.
+3. Paste the contents of [`SETUP_PROMPT.md`](SETUP_PROMPT.md) (or just say
+   "follow SETUP_PROMPT.md"). It installs the CLI, runs a `--dry-run`
+   preview and gets your approval before any real scan, builds your own
+   local index at `data/relict.db`, and wires in the Claude Code
+   integration — all on **your** machine, from **your** files. Nothing is
+   copied from the original developer's machine.
+
+Prefer to do it by hand? The same steps, run yourself:
+
 ```bash
 python3 -m venv .venv && source .venv/bin/activate && pip install -e ".[dev]"
-cd dashboard && npm install && npm run build && cd ..
-
-relict scan --dry-run      # see what would be indexed/excluded, writes nothing
-relict scan                # commit it
+relict doctor               # confirm the environment is ready
+relict scan --dry-run       # see what would be indexed/excluded, writes nothing
+relict scan                 # commit it, builds data/relict.db fresh
 relict search "audio denoising"
-relict map                 # visual graph at http://127.0.0.1:8743
+
+cd dashboard && npm install && npm run build && cd ..   # optional, for the visual dashboard
+relict map                  # visual graph at http://127.0.0.1:8743
 ```
 
 ## The dashboard
@@ -98,8 +116,12 @@ real keyboard/screen-reader equivalent rather than being canvas-only:
 ## Status
 
 Implemented and tested: scanner, classifier, manifest analyzers, SQLite
-index + FTS5 search, CLI (`scan`/`search`/`show`/`status`/`verify`/`map`),
-incremental rescans, the React/TypeScript dashboard described above.
+index + FTS5 search, CLI (`scan`/`search`/`show`/`status`/`verify`/`map`/
+`doctor`), incremental rescans, the React/TypeScript dashboard described
+above, and a portable clone-and-setup workflow (`SETUP_PROMPT.md`) that
+installs, scans, and configures the Claude Code integration on a fresh
+machine without depending on the original developer's environment or
+database.
 
 Not implemented (noted here rather than silently skipped): a filesystem
 watcher for live updates (`watchdog` is listed as an optional dependency

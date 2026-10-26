@@ -1,8 +1,11 @@
 # Copy to ~/.relict/config.toml (or to ./relict.toml in this repo) and edit.
-# Anything not set here falls back to the defaults in src/relictindex/config.py.
+# Anything not set here falls back to the defaults in src/relictindex/config.py
+# (which already default `roots` to your home directory -- you only need
+# this file to narrow the scope, add exclusions, or scan somewhere else).
 
 [scan]
-roots = ["/home/primordic"]
+# roots = ["~"]                        # default: your home directory
+# roots = ["~/code", "/mnt/projects"]  # or list specific locations instead
 
 # Extra directory basenames to never descend into, on top of the built-in
 # defaults (node_modules, .git, venv, dist, build, caches, media libraries...).

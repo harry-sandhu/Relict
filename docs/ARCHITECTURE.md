@@ -19,10 +19,14 @@ src/relictindex/
   db.py         SQLite schema, upserts, FTS5 search, stats
   exporter.py   SQLite -> single data.json for the dashboard
   server.py     localhost-only static file server (stdlib http.server)
-  cli.py        `relict scan|search|show|map|status|verify`
+  cli.py        `relict scan|search|show|map|status|verify|doctor`
 
 dashboard/      Vite + React + TypeScript, d3-force graph on <canvas>,
                 reads ./data.json at runtime, no backend required
+
+integration/
+  relict-search/  a Claude Code skill (SKILL.md) users copy into their own
+                  ~/.claude/skills/ -- see docs/CLAUDE_INTEGRATION.md
 ```
 
 ## Data flow

@@ -46,7 +46,7 @@ and their confidence (`verified` = derived directly from the filesystem;
 
 ```bash
 relict show 279971b3da26bac2a7c4b87a92f7e6f5e7ee5a20
-relict show /home/primordic/.claude/skills/audio-denoising/SKILL.md
+relict show ~/.claude/skills/audio-denoising/SKILL.md
 ```
 
 ## `relict status`
@@ -81,7 +81,7 @@ repo's root) to override defaults without editing source:
 
 ```toml
 [scan]
-roots = ["/home/primordic", "/mnt/extra-projects"]
+roots = ["~", "/mnt/extra-projects"]
 exclude_dirs = ["my_cache_dir", "huge_dataset"]
-exclude_paths = ["/home/primordic/Downloads/scratch"]
+exclude_paths = ["~/Downloads/scratch"]
 ```

@@ -3,6 +3,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import platform
+import shutil
+import sqlite3
 import sys
 import time
 from pathlib import Path
@@ -14,6 +17,8 @@ from .server import serve_dashboard
 RELICT_ROOT = Path(__file__).resolve().parents[2]
 DASHBOARD_DIST = RELICT_ROOT / "dashboard" / "dist"
 DASHBOARD_DATA = DASHBOARD_DIST / "data.json"
+DASHBOARD_SRC = RELICT_ROOT / "dashboard"
+MIN_PYTHON = (3, 11)
 
 
 def _human_size(n) -> str:
@@ -177,6 +182,90 @@ def cmd_map(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_doctor(args: argparse.Namespace) -> int:
+    """Read-only environment/readiness check -- never writes anything.
+    Each line is a concrete pass/warn/fail with an actionable next step,
+    so setup failures are diagnosable instead of a bare traceback."""
+    checks: list[tuple[str, str, str]] = []  # (status, label, detail)
+
+    def ok(label: str, detail: str = "") -> None:
+        checks.append(("OK", label, detail))
+
+    def warn(label: str, detail: str) -> None:
+        checks.append(("WARN", label, detail))
+
+    def fail(label: str, detail: str) -> None:
+        checks.append(("FAIL", label, detail))
+
+    pyver = sys.version_info[:2]
+    if pyver >= MIN_PYTHON:
+        ok("Python", f"{platform.python_version()} (>= {'.'.join(map(str, MIN_PYTHON))} required)")
+    else:
+        fail("Python", f"{platform.python_version()} is older than the required {'.'.join(map(str, MIN_PYTHON))}")
+
+    system = platform.system()
+    if system in ("Linux", "Darwin"):
+        ok("Platform", f"{system} -- supported")
+    elif system == "Windows":
+        warn("Platform", "Windows is not tested. Symlink and permission semantics differ; "
+             "expect rough edges, particularly around symlink handling and hidden-file conventions.")
+    else:
+        warn("Platform", f"{system} is untested. Linux and macOS are the supported platforms.")
+
+    try:
+        config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+        probe = config.DATA_DIR / ".write_check"
+        probe.write_text("ok")
+        probe.unlink()
+        ok("Data directory", f"writable at {config.DATA_DIR}")
+    except OSError as e:
+        fail("Data directory", f"cannot write to {config.DATA_DIR}: {e}")
+
+    if config.DB_PATH.exists():
+        try:
+            conn = db_mod.connect()
+            s = db_mod.stats(conn)
+            conn.close()
+            if s["total_records"] == 0:
+                warn("Index", f"{config.DB_PATH} exists but is empty -- run `relict scan --dry-run` then `relict scan`.")
+            else:
+                ok("Index", f"{s['total_records']} records at {config.DB_PATH}")
+        except sqlite3.DatabaseError as e:
+            fail("Index", f"{config.DB_PATH} exists but could not be read ({e}). "
+                 "If it's corrupted, delete it and re-run `relict scan` -- nothing outside this file is affected.")
+    else:
+        warn("Index", f"no database yet at {config.DB_PATH} -- run `relict scan --dry-run` then `relict scan`.")
+
+    node = shutil.which("node")
+    npm = shutil.which("npm")
+    if node and npm:
+        ok("Node.js/npm", f"node at {node}, npm at {npm} (needed only for the dashboard)")
+    else:
+        warn("Node.js/npm", "not found on PATH -- only needed for `relict map`; "
+             "install Node 18+ if you want the visual dashboard, skip it if you only need the CLI.")
+
+    if DASHBOARD_DIST.is_dir() and (DASHBOARD_DIST / "index.html").exists():
+        ok("Dashboard build", f"found at {DASHBOARD_DIST}")
+    else:
+        warn("Dashboard build", f"not built -- run: cd {DASHBOARD_SRC} && npm install && npm run build")
+
+    print("Relict environment check (read-only):\n")
+    worst = "OK"
+    for status, label, detail in checks:
+        print(f"  [{status:<4}] {label:<16} {detail}")
+        if status == "FAIL" or (status == "WARN" and worst == "OK"):
+            worst = status if status == "FAIL" else worst if worst == "FAIL" else "WARN"
+    print()
+    if any(s == "FAIL" for s, _, _ in checks):
+        print("One or more checks failed -- fix those before scanning.")
+        return 1
+    if any(s == "WARN" for s, _, _ in checks):
+        print("Ready, with warnings above -- most setups can proceed.")
+        return 0
+    print("Everything looks ready.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="relict", description="Local-first developer tool index.")
     sub = p.add_subparsers(dest="command", required=True)
@@ -207,6 +296,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--no-browser", action="store_true")
     sp.add_argument("--export-only", action="store_true", help="Only refresh data.json, don't start the server.")
     sp.set_defaults(func=cmd_map)
+
+    sp = sub.add_parser("doctor", help="Read-only environment/readiness check (Python, platform, index, Node.js, dashboard build).")
+    sp.set_defaults(func=cmd_doctor)
 
     return p
 

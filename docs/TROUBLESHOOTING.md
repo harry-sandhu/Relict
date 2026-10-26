@@ -1,8 +1,9 @@
 # Troubleshooting
 
 **`relict: command not found`**
-Activate the venv: `source /home/primordic/projects/Global/.venv/bin/activate`.
-Or call it directly: `/home/primordic/projects/Global/.venv/bin/relict ...`.
+Activate the venv from wherever you cloned the repo: `source /path/to/relict/.venv/bin/activate`.
+Or call it directly: `/path/to/relict/.venv/bin/relict ...`. Run `relict doctor`
+once activated to confirm the rest of the environment is in order too.
 
 **`relict map` says the dashboard isn't built**
 Run `cd dashboard && npm install && npm run build` once, then `relict map`
@@ -67,6 +68,18 @@ unopened, because `session-env`/`shell-snapshots` in particular can hold
 exported secrets and conversation transcripts can hold anything you've
 ever pasted into a session. This applies to every `.claude/` directory
 found (home or per-project), not just `~/.claude`.
+
+**`relict doctor` reports a FAIL**
+The exit code is non-zero and setup should stop there — each line names
+the problem and the fix (e.g. an unwritable data directory, a Python
+version below 3.11). WARN lines are informational and safe to proceed
+past (no database yet before the first scan, Node/npm missing if you only
+want the CLI, etc.).
+
+**Running on Windows**
+Not currently supported — see [`SETUP.md`](SETUP.md#platform-support). The
+symlink-safety checks in particular assume POSIX semantics. Use WSL2
+instead, which behaves like any other Linux environment.
 
 **I suspect a secret leaked into the index**
 Search for it: `relict search "<suspected value>"`. If found, report

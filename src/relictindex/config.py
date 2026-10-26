@@ -29,9 +29,8 @@ DEFAULT_EXCLUDED_DIR_NAMES = {
     ".local", ".wine", ".wine-test", ".android", ".vscode-server", ".cursor-server",
     "Pods", "DerivedData", ".terraform",
     "site-packages", "dist-packages", "vendor",
-    "Steam", ".steam", ".minecraft", ".tlauncher", ".klei",
+    "Steam", ".steam", ".minecraft",
     "Games", "Videos", "Pictures", "Music", "Downloads",
-    "phone", "phone data", "Davinvci", "splunk", ".wdm", "yay", "anyrun", "nbt-env",
     "$RECYCLE.BIN", "lost+found",
 }
 
