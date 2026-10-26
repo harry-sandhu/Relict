@@ -126,8 +126,8 @@ database.
 ## License
 
 [PolyForm Noncommercial 1.0.0](LICENSE) — free for any noncommercial use
-(personal, educational, research, nonprofit). Commercial use requires a
-separate agreement with the licensor.
+(personal, educational, research, nonprofit). For commercial licensing,
+contact devindespair@gmail.com.
 
 Not implemented (noted here rather than silently skipped): a filesystem
 watcher for live updates (`watchdog` is listed as an optional dependency
