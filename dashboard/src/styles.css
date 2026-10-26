@@ -1,0 +1,410 @@
+:root {
+  color-scheme: dark;
+  --surface-1: #1a1a19;
+  --surface-1-glass: rgba(26, 26, 25, 0.86);
+  --surface-2: #202020;
+  --page: #0d0d0d;
+  --text-primary: #f0efec;
+  --text-secondary: #c3c2b7;
+  --text-muted: #898781;
+  --border: rgba(255, 255, 255, 0.1);
+  --gridline: #2c2c2a;
+  --accent: #3987e5;
+  --radius: 10px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --surface-1: #fcfcfb;
+    --surface-1-glass: rgba(252, 252, 251, 0.86);
+    --surface-2: #f3f2ef;
+    --page: #f9f9f7;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #898781;
+    --border: rgba(11, 11, 11, 0.1);
+    --gridline: #e1e0d9;
+    --accent: #2a78d6;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --surface-1: #fcfcfb;
+  --surface-1-glass: rgba(252, 252, 251, 0.86);
+  --surface-2: #f3f2ef;
+  --page: #f9f9f7;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --border: rgba(11, 11, 11, 0.1);
+  --gridline: #e1e0d9;
+  --accent: #2a78d6;
+}
+
+* { box-sizing: border-box; }
+.srOnly {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+button { font-family: inherit; }
+button:focus-visible, input:focus-visible, a:focus-visible, [role="option"]:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.glass {
+  background: var(--surface-1-glass);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: var(--surface-1); }
+}
+html, body, #root { height: 100%; margin: 0; }
+
+body {
+  background: var(--page);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+/* Slim top bar -- brand, search, drawer toggles. Everything else floats
+   over the graph instead of permanently narrowing it. */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-1-glass);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  flex: none;
+  z-index: 20;
+}
+.brand { display: flex; align-items: center; gap: 8px; }
+.brandMark {
+  width: 16px; height: 16px; border-radius: 5px;
+  background: linear-gradient(135deg, var(--accent), #6250d6);
+  flex: none;
+}
+.topbar h1 { font-size: 15px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+
+.searchWrap { flex: 1; max-width: 420px; }
+.search {
+  width: 100%;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+.search:focus { border-color: var(--accent); }
+
+.iconToggle, .themeToggle, .ctrlBtn {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+.iconToggle:hover, .themeToggle:hover, .ctrlBtn:hover { background: var(--border); color: var(--text-primary); }
+.iconToggle.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.themeToggle { font-size: 14px; padding: 5px 9px; line-height: 1; }
+
+/* Full-screen graph shell -- everything else is an absolutely-positioned
+   overlay on top of this, per the "reduced default view, overlays on
+   demand" pattern (Obsidian local graph / Kibana collapsible sections). */
+.graphShell { position: relative; flex: 1; min-height: 0; }
+
+.graphControls {
+  position: absolute; bottom: 14px; right: 14px; z-index: 15;
+  display: flex; gap: 8px;
+}
+.ctrlBtn {
+  box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+  background: var(--surface-1-glass);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+}
+
+.breadcrumbBar {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+  z-index: 16;
+  display: flex; align-items: center; gap: 6px;
+  background: var(--surface-1-glass);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 7px 12px; font-size: 12px; color: var(--text-secondary);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+  max-width: min(90vw, 760px);
+  flex-wrap: wrap;
+  animation: breadcrumbIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes breadcrumbIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-6px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+.crumb {
+  cursor: pointer; background: none; border: none; color: var(--text-secondary);
+  font-size: inherit; font-family: inherit; padding: 1px 2px; border-radius: 4px;
+}
+.crumb:hover { color: var(--accent); }
+.crumb.current, .crumb:disabled { color: var(--text-primary); font-weight: 600; cursor: default; }
+.crumb.current:hover { color: var(--text-primary); }
+.crumbSep { color: var(--text-muted); margin: 0 2px; }
+.breadcrumbMeta { color: var(--text-muted); margin-left: 8px; font-size: 11px; }
+.hopToggle { display: flex; gap: 2px; margin-left: 8px; background: var(--surface-2); border-radius: 6px; padding: 2px; }
+.hopToggle button, .degreeSteps button {
+  background: transparent; border: none; color: var(--text-secondary);
+  font-size: 10.5px; padding: 3px 7px; border-radius: 5px; cursor: pointer;
+}
+.hopToggle button.active, .degreeSteps button.active { background: var(--accent); color: #fff; }
+.crumbBack {
+  margin-left: 8px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-secondary);
+  border-radius: 6px; padding: 4px 9px; font-size: 11px; cursor: pointer;
+}
+.crumbBack:hover { color: var(--text-primary); }
+
+/* Click-outside-to-close backdrop. Subtle on desktop (mostly just enables
+   the click-outside gesture); on mobile (below) it's opaque enough to make
+   clear the drawer is the current focus, since it covers most of the
+   screen there and "what's behind it" needs to be unambiguous. */
+.drawerBackdrop { position: absolute; inset: 0; z-index: 17; background: transparent; }
+
+/* Floating drawers -- one restrained glass layer (not stacked: the stat
+   tiles/bar tracks/etc. inside stay fully opaque so data stays crisp) */
+.drawer {
+  position: absolute; z-index: 18;
+  background: var(--surface-1-glass);
+  backdrop-filter: blur(20px) saturate(1.3);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 28px rgba(0,0,0,0.25);
+  overflow-y: auto;
+  padding: 16px;
+  font-size: 13px;
+  animation: panelIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes panelIn {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer, .breadcrumbBar { animation: none; }
+}
+.drawerClose {
+  position: absolute; top: 10px; right: 10px;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text-secondary);
+  width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-size: 15px; line-height: 1;
+}
+.drawerClose:hover { color: var(--text-primary); }
+
+.statsDrawerPanel {
+  top: 0; left: 0; right: 0; border-radius: 0 0 var(--radius) var(--radius);
+  max-height: 72vh;
+  padding-top: 20px;
+}
+.filtersDrawerPanel {
+  top: 0; left: 0; bottom: 0; width: 280px; border-radius: 0 var(--radius) var(--radius) 0;
+  padding-top: 20px;
+}
+.detailPanel {
+  top: 0; right: 0; bottom: 0; width: 320px; border-radius: var(--radius) 0 0 var(--radius);
+  padding-top: 20px;
+}
+
+/* Overview content (inside the stats drawer) */
+.statRow { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.statTile {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  min-width: 92px;
+}
+.statValue { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+.statLabel { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.02em; margin-top: 2px; }
+
+.chartRow { display: flex; gap: 24px; flex-wrap: wrap; }
+.chartRow + .chartRow { margin-top: 14px; }
+.barChart { flex: 1; min-width: 260px; }
+.barChart h4 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.02em; color: var(--text-muted); font-weight: 600; }
+.barRow { display: grid; grid-template-columns: 96px 1fr 44px; align-items: center; gap: 8px; margin-bottom: 4px; }
+.barLabel { font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barTrack { height: 16px; background: var(--gridline); border-radius: 4px; overflow: hidden; display: flex; align-items: stretch; }
+.barFill { height: 100%; border-radius: 4px 0 0 4px; min-width: 3px; }
+.barValue { font-size: 11px; color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.overviewNote { margin: 10px 0 0; font-size: 11.5px; color: var(--text-muted); }
+
+/* Filters drawer content */
+.filterTabs {
+  display: flex; gap: 2px; background: var(--surface-2); border-radius: 9px; padding: 3px;
+  margin: 0 0 16px;
+}
+.filterTabs button {
+  flex: 1; background: transparent; border: none; color: var(--text-secondary);
+  font-size: 11.5px; font-weight: 600; padding: 7px 6px; border-radius: 7px; cursor: pointer;
+}
+.filterTabs button.active { background: var(--accent); color: #fff; }
+.filterTabs button:not(.active):hover { color: var(--text-primary); }
+.filterTabPanel { animation: fadeIn 0.12s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.hopToggle.standalone { display: inline-flex; margin-left: 0; }
+.filtersDrawerPanel h3, .detailPanel h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.02em; color: var(--text-muted); margin: 16px 0 8px; font-weight: 600; }
+.filterTabPanel h3:first-child { margin-top: 0; }
+.filterRow { display: flex; align-items: center; gap: 4px; border-radius: 6px; }
+.filterRow label { flex: 1; display: flex; align-items: center; gap: 7px; padding: 4px 2px; cursor: pointer; border-radius: 6px; }
+.filterRow label:hover { background: var(--surface-2); }
+.filterRow .count { color: var(--text-muted); margin-left: auto; font-size: 11px; font-variant-numeric: tabular-nums; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.large { width: 16px; height: 16px; margin-top: 2px; }
+.dotBtn {
+  background: none; border: none; cursor: pointer; flex: none;
+  width: 24px; height: 24px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+}
+.dotBtn:hover { background: var(--surface-2); }
+.scopeNote { color: var(--text-muted); font-size: 11.5px; line-height: 1.45; margin: 0 0 10px; }
+
+/* Searchable combobox -- replaces a flat <select> with ~2,000 options */
+.combobox { position: relative; margin-bottom: 4px; }
+.jumpInput {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
+  font-size: 12.5px;
+}
+.jumpInput:focus { border-color: var(--accent); }
+.combobox-list {
+  position: absolute; z-index: 25; top: calc(100% + 4px); left: 0; right: 0;
+  max-height: 320px; overflow-y: auto;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  list-style: none; margin: 0; padding: 4px;
+}
+.combobox-group {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted);
+  padding: 6px 8px 2px; font-weight: 600;
+}
+.combobox-option {
+  display: flex; align-items: center; gap: 7px; width: 100%; text-align: left;
+  background: none; border: none; color: var(--text-primary);
+  font-size: 12.5px; padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.combobox-option.active, .combobox-option:hover { background: rgba(57,135,229,0.15); }
+.combobox-empty { padding: 10px 8px; color: var(--text-muted); font-size: 12px; }
+
+.degreeSteps { display: flex; gap: 4px; flex-wrap: wrap; background: var(--surface-2); border-radius: 8px; padding: 3px; }
+.degreeSteps button { font-size: 11px; padding: 5px 9px; display: flex; align-items: center; gap: 5px; }
+.stepCount { color: var(--text-muted); font-size: 9.5px; font-variant-numeric: tabular-nums; }
+.degreeSteps button.active .stepCount { color: rgba(255,255,255,0.8); }
+.shortcutList { margin: 0; display: flex; flex-direction: column; gap: 7px; }
+.shortcutList div { display: flex; align-items: baseline; gap: 10px; }
+.shortcutList dt { flex: none; width: 76px; font-size: 11px; color: var(--text-secondary); margin: 0; }
+.shortcutList dd { margin: 0; font-size: 11.5px; color: var(--text-muted); }
+kbd { background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 10px; }
+
+.matchList { list-style: none; margin: 0; padding: 0; }
+.matchList li { margin: 0; }
+.matchList button {
+  display: flex; align-items: center; gap: 6px; width: 100%; text-align: left;
+  background: none; border: none; color: var(--text-primary); font-size: 13px;
+  padding: 5px 6px; border-radius: 6px; cursor: pointer;
+}
+.matchList button:hover, .matchList button.active { background: rgba(57,135,229,0.15); }
+
+.edgeLegend { list-style: none; margin: 0; padding: 0; font-size: 11.5px; color: var(--text-secondary); }
+.edgeLegend li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.edgeSwatch { width: 26px; height: 0; border-top: 1px solid var(--text-muted); flex: none; }
+.edgeSwatch.thick { border-top-width: 2.5px; border-color: var(--text-secondary); }
+.edgeSwatch.dashed { border-top-style: dashed; }
+.edgeSwatch.thin { opacity: 0.6; }
+.edgeConf { color: var(--text-muted); margin-left: auto; font-size: 10px; text-transform: uppercase; }
+
+/* Detail panel content */
+.detailHead { display: flex; gap: 10px; align-items: flex-start; }
+.detailPanel h2 { margin: 0; font-size: 16px; line-height: 1.3; }
+.detailPanel .typeLabel { color: var(--text-muted); margin: 2px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.02em; }
+.statusBadge { margin: 10px 0 0; font-size: 12px; font-weight: 600; }
+.detailPanel p { margin: 8px 0; line-height: 1.45; }
+.pathRow strong { display: block; color: var(--text-muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 2px; }
+.detailPanel code { word-break: break-all; font-size: 12px; color: var(--text-secondary); }
+.metaGrid { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0; }
+.metaGrid div { font-size: 12px; }
+.metaGrid strong { display: block; color: var(--text-muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 2px; }
+.detailPanel .desc { color: var(--text-primary); background: var(--surface-2); padding: 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 12.5px; }
+.detailPanel .hint { color: var(--text-muted); font-size: 11.5px; margin-top: 16px; }
+
+.focusBtn {
+  width: 100%; margin-top: 6px;
+  background: var(--accent); color: #fff; border: none; border-radius: 8px;
+  padding: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.focusBtn:hover { filter: brightness(1.08); }
+
+.relList { list-style: none; margin: 0; padding: 0; }
+.relList li { padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.relList li.inferred { color: var(--text-secondary); }
+.relArrow { color: var(--text-muted); margin-right: 2px; }
+.relTarget {
+  cursor: pointer; background: none; border: none; padding: 0;
+  font: inherit; font-weight: 600; color: var(--text-primary);
+}
+.relTarget:hover { text-decoration: underline; color: var(--accent); }
+.relList .conf { color: var(--text-muted); }
+
+/* Graph hover tooltip */
+.graphTooltip {
+  position: fixed; pointer-events: none;
+  background: var(--surface-1-glass);
+  backdrop-filter: blur(12px) saturate(1.3);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 6px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  opacity: 0; transform: translateY(2px); transition: opacity 0.1s ease, transform 0.1s ease;
+  z-index: 50; display: flex; flex-direction: column; gap: 2px; max-width: 260px;
+}
+.graphTooltip.visible { opacity: 1; transform: translateY(0); }
+.graphTooltip strong { font-size: 12.5px; }
+.tooltipType { color: var(--text-muted); text-transform: uppercase; font-size: 10px; letter-spacing: 0.02em; }
+.tooltipMeta { color: var(--text-secondary); font-size: 11px; }
+
+.centered {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100vh; color: var(--text-muted); text-align: center; gap: 10px;
+  background: var(--page);
+}
+.spinner {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid var(--border); border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 760px) {
+  .topbar h1, .brand { font-size: 13px; }
+  .topbar { gap: 6px; padding: 8px 10px; }
+  .searchWrap { min-width: 0; }
+  /* Bigger tap targets -- 44px is the usual minimum comfortable touch target. */
+  .iconToggle, .themeToggle, .ctrlBtn, .drawerClose, .dotBtn { min-height: 38px; }
+  .iconToggle { padding: 8px 10px; font-size: 11.5px; }
+
+  /* Edge-to-edge sheets instead of a narrow sliver with most of the width
+     wasted on a backdrop you can't see the graph through anyway -- and the
+     backdrop goes opaque-ish so it's unambiguous the drawer is modal here. */
+  .filtersDrawerPanel, .detailPanel { width: 100vw; border-radius: 0; }
+  .statsDrawerPanel { max-height: 85vh; }
+  .drawerBackdrop { background: rgba(0, 0, 0, 0.35); }
+
+  .chartRow { flex-direction: column; }
+  .breadcrumbBar { font-size: 10.5px; padding: 5px 9px; max-width: 94vw; }
+  .combobox-list { max-height: 50vh; }
+}

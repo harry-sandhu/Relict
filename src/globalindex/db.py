@@ -1,0 +1,231 @@
+"""SQLite storage layer for Global. Local-first, single file, no network."""
+from __future__ import annotations
+
+import json
+import sqlite3
+import time
+from pathlib import Path
+
+from . import config
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS records (
+    id TEXT PRIMARY KEY,
+    path TEXT UNIQUE NOT NULL,
+    project_root TEXT,
+    record_type TEXT NOT NULL,
+    name TEXT,
+    language TEXT,
+    extension TEXT,
+    size_bytes INTEGER,
+    mtime REAL,
+    first_indexed_at REAL,
+    last_indexed_at REAL,
+    content_hash TEXT,
+    description TEXT,
+    capabilities TEXT,      -- JSON array
+    dependencies TEXT,      -- JSON array
+    entry_points TEXT,      -- JSON array
+    invocation TEXT,
+    confidence TEXT,
+    scan_status TEXT,
+    warnings TEXT,          -- JSON array
+    is_executable INTEGER DEFAULT 0,
+    is_symlink INTEGER DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_records_project_root ON records(project_root);
+CREATE INDEX IF NOT EXISTS idx_records_type ON records(record_type);
+CREATE INDEX IF NOT EXISTS idx_records_hash ON records(content_hash);
+
+CREATE TABLE IF NOT EXISTS relationships (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    src_id TEXT NOT NULL,
+    dst_id TEXT,
+    dst_label TEXT,
+    rel_type TEXT NOT NULL,
+    confidence TEXT NOT NULL,
+    evidence TEXT,
+    UNIQUE(src_id, dst_id, dst_label, rel_type)
+);
+CREATE INDEX IF NOT EXISTS idx_rel_src ON relationships(src_id);
+CREATE INDEX IF NOT EXISTS idx_rel_dst ON relationships(dst_id);
+
+CREATE TABLE IF NOT EXISTS scan_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    root TEXT,
+    dry_run INTEGER,
+    started_at REAL,
+    finished_at REAL,
+    files_seen INTEGER,
+    files_written INTEGER,
+    files_skipped INTEGER,
+    dirs_excluded INTEGER,
+    errors INTEGER,
+    notes TEXT
+);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS records_fts USING fts5(
+    id UNINDEXED, name, description, capabilities, dependencies, path, tokenize='porter'
+);
+"""
+
+
+def connect(db_path: Path | None = None) -> sqlite3.Connection:
+    db_path = db_path or config.DB_PATH
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(db_path))
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.executescript(SCHEMA)
+    return conn
+
+
+def upsert_record(conn: sqlite3.Connection, rec: dict) -> None:
+    now = time.time()
+    existing = conn.execute("SELECT first_indexed_at FROM records WHERE id = ?", (rec["id"],)).fetchone()
+    first_indexed_at = existing["first_indexed_at"] if existing else now
+    conn.execute(
+        """
+        INSERT INTO records (
+            id, path, project_root, record_type, name, language, extension,
+            size_bytes, mtime, first_indexed_at, last_indexed_at, content_hash,
+            description, capabilities, dependencies, entry_points, invocation,
+            confidence, scan_status, warnings, is_executable, is_symlink
+        ) VALUES (
+            :id, :path, :project_root, :record_type, :name, :language, :extension,
+            :size_bytes, :mtime, :first_indexed_at, :last_indexed_at, :content_hash,
+            :description, :capabilities, :dependencies, :entry_points, :invocation,
+            :confidence, :scan_status, :warnings, :is_executable, :is_symlink
+        )
+        ON CONFLICT(path) DO UPDATE SET
+            project_root=excluded.project_root, record_type=excluded.record_type,
+            name=excluded.name, language=excluded.language, extension=excluded.extension,
+            size_bytes=excluded.size_bytes, mtime=excluded.mtime,
+            last_indexed_at=excluded.last_indexed_at, content_hash=excluded.content_hash,
+            description=excluded.description, capabilities=excluded.capabilities,
+            dependencies=excluded.dependencies, entry_points=excluded.entry_points,
+            invocation=excluded.invocation, confidence=excluded.confidence,
+            scan_status=excluded.scan_status, warnings=excluded.warnings,
+            is_executable=excluded.is_executable, is_symlink=excluded.is_symlink
+        """,
+        {
+            **rec,
+            "first_indexed_at": first_indexed_at,
+            "last_indexed_at": now,
+            "capabilities": json.dumps(rec.get("capabilities") or []),
+            "dependencies": json.dumps(rec.get("dependencies") or []),
+            "entry_points": json.dumps(rec.get("entry_points") or []),
+            "warnings": json.dumps(rec.get("warnings") or []),
+        },
+    )
+
+
+def upsert_relationship(conn: sqlite3.Connection, src_id: str, dst_id: str | None,
+                         dst_label: str | None, rel_type: str, confidence: str,
+                         evidence: str = "") -> None:
+    conn.execute(
+        """
+        INSERT INTO relationships (src_id, dst_id, dst_label, rel_type, confidence, evidence)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(src_id, dst_id, dst_label, rel_type) DO UPDATE SET
+            confidence=excluded.confidence, evidence=excluded.evidence
+        """,
+        (src_id, dst_id, dst_label, rel_type, confidence, evidence),
+    )
+
+
+def mark_missing(conn: sqlite3.Connection, root: str, seen_paths: set[str]) -> int:
+    """Mark records under `root` whose path was not observed in this scan as missing.
+    Never deletes rows or touches files -- purely a status flag update."""
+    cur = conn.execute(
+        "SELECT path FROM records WHERE path LIKE ? AND scan_status != 'missing'",
+        (root.rstrip("/") + "/%",),
+    )
+    rows = [r["path"] for r in cur.fetchall()]
+    missing = [p for p in rows if p not in seen_paths]
+    for p in missing:
+        conn.execute("UPDATE records SET scan_status='missing', last_indexed_at=? WHERE path=?",
+                     (time.time(), p))
+    return len(missing)
+
+
+def rebuild_fts(conn: sqlite3.Connection) -> None:
+    conn.execute("DELETE FROM records_fts")
+    conn.execute(
+        "INSERT INTO records_fts (id, name, description, capabilities, dependencies, path) "
+        "SELECT id, COALESCE(name,''), COALESCE(description,''), COALESCE(capabilities,''), "
+        "COALESCE(dependencies,''), path FROM records WHERE scan_status != 'missing'"
+    )
+
+
+def search(conn: sqlite3.Connection, query: str, limit: int = 25) -> list[sqlite3.Row]:
+    fts_query = " OR ".join(f'"{tok}"*' for tok in query.split() if tok) or '""'
+    try:
+        rows = conn.execute(
+            """
+            SELECT r.* FROM records_fts
+            JOIN records r ON r.id = records_fts.id
+            WHERE records_fts MATCH ? AND r.scan_status != 'missing'
+            ORDER BY rank LIMIT ?
+            """,
+            (fts_query, limit),
+        ).fetchall()
+        if rows:
+            return rows
+    except sqlite3.OperationalError:
+        pass
+    like = f"%{query}%"
+    return conn.execute(
+        """
+        SELECT * FROM records
+        WHERE scan_status != 'missing' AND (
+            name LIKE ? OR description LIKE ? OR path LIKE ? OR
+            dependencies LIKE ? OR capabilities LIKE ? OR language LIKE ?
+        ) LIMIT ?
+        """,
+        (like, like, like, like, like, like, limit),
+    ).fetchall()
+
+
+def get_record(conn: sqlite3.Connection, id_or_path: str) -> sqlite3.Row | None:
+    row = conn.execute("SELECT * FROM records WHERE id = ?", (id_or_path,)).fetchone()
+    if row:
+        return row
+    return conn.execute("SELECT * FROM records WHERE path = ?", (id_or_path,)).fetchone()
+
+
+def get_relationships(conn: sqlite3.Connection, record_id: str) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT * FROM relationships WHERE src_id = ? OR dst_id = ?", (record_id, record_id)
+    ).fetchall()
+
+
+def stats(conn: sqlite3.Connection) -> dict:
+    total = conn.execute("SELECT COUNT(*) c FROM records").fetchone()["c"]
+    missing = conn.execute("SELECT COUNT(*) c FROM records WHERE scan_status='missing'").fetchone()["c"]
+    by_type = conn.execute("SELECT record_type, COUNT(*) c FROM records GROUP BY record_type").fetchall()
+    last_scan = conn.execute("SELECT * FROM scan_runs ORDER BY id DESC LIMIT 1").fetchone()
+    rel_count = conn.execute("SELECT COUNT(*) c FROM relationships").fetchone()["c"]
+    return {
+        "total_records": total,
+        "missing_records": missing,
+        "by_type": {r["record_type"]: r["c"] for r in by_type},
+        "relationships": rel_count,
+        "last_scan": dict(last_scan) if last_scan else None,
+    }
+
+
+def start_scan_run(conn: sqlite3.Connection, root: str, dry_run: bool) -> int:
+    cur = conn.execute(
+        "INSERT INTO scan_runs (root, dry_run, started_at) VALUES (?, ?, ?)",
+        (root, int(dry_run), time.time()),
+    )
+    conn.commit()
+    return cur.lastrowid
+
+
+def finish_scan_run(conn: sqlite3.Connection, run_id: int, **kwargs) -> None:
+    kwargs["finished_at"] = time.time()
+    fields = ", ".join(f"{k}=:{k}" for k in kwargs)
+    conn.execute(f"UPDATE scan_runs SET {fields} WHERE id=:id", {**kwargs, "id": run_id})
+    conn.commit()

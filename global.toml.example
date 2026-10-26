@@ -1,0 +1,12 @@
+# Copy to ~/.global/config.toml (or to ./global.toml in this repo) and edit.
+# Anything not set here falls back to the defaults in src/globalindex/config.py.
+
+[scan]
+roots = ["/home/primordic"]
+
+# Extra directory basenames to never descend into, on top of the built-in
+# defaults (node_modules, .git, venv, dist, build, caches, media libraries...).
+exclude_dirs = []
+
+# Extra absolute paths to never descend into.
+exclude_paths = []
