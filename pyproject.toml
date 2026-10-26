@@ -7,6 +7,7 @@ name = "relictindex"
 version = "0.1.0"
 description = "Local-first, read-only developer tool discovery and knowledge index."
 requires-python = ">=3.11"
+license = { file = "LICENSE" }
 dependencies = []
 
 [project.optional-dependencies]

@@ -123,6 +123,12 @@ installs, scans, and configures the Claude Code integration on a fresh
 machine without depending on the original developer's environment or
 database.
 
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE) — free for any noncommercial use
+(personal, educational, research, nonprofit). Commercial use requires a
+separate agreement with the licensor.
+
 Not implemented (noted here rather than silently skipped): a filesystem
 watcher for live updates (`watchdog` is listed as an optional dependency
 but no watcher process exists yet — rescanning today means re-running
