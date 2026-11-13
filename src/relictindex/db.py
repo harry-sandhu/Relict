@@ -67,6 +67,22 @@ CREATE TABLE IF NOT EXISTS scan_runs (
 CREATE VIRTUAL TABLE IF NOT EXISTS records_fts USING fts5(
     id UNINDEXED, name, description, capabilities, dependencies, path, tokenize='porter'
 );
+
+-- Populated only by `relict deploys`, which is opt-in and never runs as
+-- part of `relict scan`. Unlike `records`, these rows come from a network
+-- call (the user's own already-authenticated `gh`/`vercel` CLI), not the
+-- filesystem -- kept in a separate table so that fact is never ambiguous.
+CREATE TABLE IF NOT EXISTS deployments (
+    id TEXT PRIMARY KEY,         -- "<source>:<name>"
+    source TEXT NOT NULL,        -- 'github' | 'vercel'
+    name TEXT NOT NULL,
+    url TEXT,
+    is_private INTEGER DEFAULT 0,
+    remote_updated_at TEXT,      -- ISO timestamp as reported by the remote API
+    matched_record_path TEXT,    -- best-effort link to a records.path, or NULL
+    fetched_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_deployments_source ON deployments(source);
 """
 
 
@@ -213,6 +229,29 @@ def stats(conn: sqlite3.Connection) -> dict:
         "relationships": rel_count,
         "last_scan": dict(last_scan) if last_scan else None,
     }
+
+
+def replace_deployments(conn: sqlite3.Connection, source: str, rows: list[dict]) -> None:
+    """Replace all stored deployments for one source (github/vercel) with a fresh set.
+    Full replace, not upsert -- a repo/project removed on the remote should
+    disappear here too, rather than accumulating stale entries forever."""
+    now = time.time()
+    conn.execute("DELETE FROM deployments WHERE source = ?", (source,))
+    for r in rows:
+        conn.execute(
+            """
+            INSERT INTO deployments (id, source, name, url, is_private, remote_updated_at,
+                                      matched_record_path, fetched_at)
+            VALUES (:id, :source, :name, :url, :is_private, :remote_updated_at,
+                    :matched_record_path, :fetched_at)
+            """,
+            {**r, "id": f"{source}:{r['name']}", "source": source, "fetched_at": now},
+        )
+    conn.commit()
+
+
+def list_deployments(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    return conn.execute("SELECT * FROM deployments ORDER BY source, name").fetchall()
 
 
 def start_scan_run(conn: sqlite3.Connection, root: str, dry_run: bool) -> int:

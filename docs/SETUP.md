@@ -70,8 +70,12 @@ the real scan — see [`USAGE.md`](USAGE.md) for narrowing the scope.
   without editing this repo. See `relict.toml.example`.
 
 Nothing this project does ever leaves your machine — no network calls, no
-telemetry, no external services. See the safety table in the top-level
-[`README.md`](../README.md) for exactly what's enforced and how it's tested.
+telemetry, no external services — with one opt-in exception: `relict
+deploys` (see `docs/USAGE.md`), which never runs unless you explicitly
+invoke it and always asks for confirmation first. Every other command,
+including the default setup flow above, is unaffected by this exception.
+See the safety table in the top-level [`README.md`](../README.md) for
+exactly what's enforced and how it's tested.
 
 ## Backup
 

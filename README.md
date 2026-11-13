@@ -14,7 +14,9 @@ not something that watches or changes it.
   excludes `.claude/`'s own session transcripts, shell snapshots, and env
   dumps from scanning entirely (see the safety table below).
 - Stores everything in one local SQLite file (`data/relict.db`) — no
-  network calls, no external services.
+  network calls, no external services, with one explicit exception: the
+  opt-in `relict deploys` command, which never runs on its own and always
+  asks before contacting anything (see below).
 - Searchable from the CLI (`relict search "..."`) and visually, in an
   offline dashboard (`relict map`) with a force-directed graph, click-to-
   drill-down local views, and shareable deep links.
@@ -116,12 +118,19 @@ real keyboard/screen-reader equivalent rather than being canvas-only:
 ## Status
 
 Implemented and tested: scanner, classifier, manifest analyzers, SQLite
-index + FTS5 search, CLI (`scan`/`search`/`show`/`status`/`verify`/`map`/
-`doctor`), incremental rescans, the React/TypeScript dashboard described
-above, and a portable clone-and-setup workflow (`SETUP_PROMPT.md`) that
-installs, scans, and configures the Claude Code integration on a fresh
-machine without depending on the original developer's environment or
-database.
+index + FTS5 search, CLI (`scan`/`search`/`show`/`status`/`verify`/
+`deploys`/`map`/`doctor`), incremental rescans, the React/TypeScript
+dashboard described above, and a portable clone-and-setup workflow
+(`SETUP_PROMPT.md`) that installs, scans, and configures the Claude Code
+integration on a fresh machine without depending on the original
+developer's environment or database.
+
+`relict deploys` (opt-in, see [`docs/USAGE.md`](docs/USAGE.md)) cross-
+references your locally-scanned projects against your live GitHub repos
+and Vercel deployments, using your own already-authenticated `gh`/`vercel`
+CLI sessions. It is the one command in Relict that reaches the network,
+it never runs unless you explicitly invoke it, and it always asks for
+confirmation first (`--yes` to skip the prompt once you've decided).
 
 ## License
 

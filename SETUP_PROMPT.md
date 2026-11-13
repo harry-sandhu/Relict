@@ -157,7 +157,25 @@ a future Claude Code session would do automatically once the skill/snippet
 is installed — doing it now proves the integration is wired correctly
 before relying on it later.
 
-### 10. Explain ongoing use
+### 10. Ask before ever enabling live deployment lookup
+
+Relict has one command, `relict deploys`, that is **not** part of the
+local-only, read-only guarantee the rest of this tool makes: it shells out
+to the user's own `gh`/`vercel` CLI logins to list their live GitHub repos
+and Vercel projects. It never runs on its own — not as part of this setup,
+not as part of `relict scan` — and it must never be run on the user's
+behalf without being asked first, in those terms, in this step.
+
+Ask the user directly: do they want to use `relict deploys` at all? Make
+clear what it does (contacts GitHub/Vercel using CLIs they'd already need
+to have installed and logged into themselves; stores the result locally;
+nothing is sent anywhere Relict controls). If they say no, or don't
+answer, do not run it — that's the default, not an edge case. If they say
+yes, run `relict deploys` (it will print its own explanation and ask
+`Proceed? [y/N]` again — let that prompt stand, don't pass `--yes` on
+their behalf) and show the real output.
+
+### 11. Explain ongoing use
 
 Tell the user, concretely:
 
@@ -169,8 +187,11 @@ Tell the user, concretely:
 - To check index health without writing anything: `relict verify`.
 - To check environment readiness at any time: `relict doctor`.
 - To browse visually (if the dashboard was built): `relict map`.
+- To cross-reference against live GitHub/Vercel deployments: `relict
+  deploys` — opt-in only, per step 10; mention it exists, don't talk the
+  user into enabling it.
 
-### 11. Report completed, failed, skipped, and unverified work
+### 12. Report completed, failed, skipped, and unverified work
 
 End with a clear, honest summary structured as:
 

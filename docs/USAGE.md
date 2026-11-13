@@ -61,6 +61,28 @@ and that size/mtime still match what's recorded, without writing
 anything. Use this between scans to see how stale the index is before
 deciding whether to re-scan.
 
+## `relict deploys [--source github|vercel] [--yes]`
+
+**Opt-in, and the only Relict command that makes a network call.** Every
+other command in this list is local-filesystem-only. This one shells out to
+your own already-authenticated `gh` and `vercel` CLIs to list your live
+GitHub repos and Vercel projects, then stores the result in a separate
+`deployments` table in `data/relict.db` (never mixed into `records`, so
+it's always clear which rows came from disk vs. from a remote API).
+
+It never runs automatically — not from `relict scan`, not from anything
+else — and it always explains what it's about to do and asks `Proceed?
+[y/N]` before contacting anything, unless you pass `--yes` (for
+non-interactive use, after you've already decided). If `gh`/`vercel` aren't
+installed or aren't logged in, that source is skipped and reported, not
+treated as an error.
+
+Each result gets a best-effort match to a locally-scanned project path by
+name similarity — this is a heuristic, not authoritative; confirm with
+`relict show <path>` before trusting a specific match, especially for
+generically-named projects (`web`, `frontend`, `backend`, etc.) where it's
+more likely to be wrong.
+
 ## `relict map [--port N] [--no-browser] [--export-only]`
 
 Exports the current index to `dashboard/dist/data.json` and serves the

@@ -10,7 +10,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import config, db as db_mod, indexer
+from . import config, db as db_mod, deploys as deploys_mod, indexer
 from .exporter import export_graph
 from .server import serve_dashboard
 
@@ -165,6 +165,48 @@ def cmd_verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_deploys(args: argparse.Namespace) -> int:
+    """Opt-in only: looks up live GitHub repos and Vercel projects via the
+    user's own `gh`/`vercel` CLI logins. This is the one Relict command that
+    makes a network call -- everything else never leaves the filesystem.
+    Requires explicit confirmation (or --yes) every time; never runs as part
+    of `relict scan` or any other command."""
+    sources = args.source or ["github", "vercel"]
+    print("`relict deploys` will contact GitHub and/or Vercel using your own")
+    print("already-authenticated `gh`/`vercel` CLI sessions (no credentials are")
+    print("read, stored, or requested by Relict itself) to list your live repos")
+    print("and deployments, and store the result locally in data/relict.db.")
+    print(f"Sources: {', '.join(sources)}")
+    if not args.yes:
+        try:
+            answer = input("\nProceed? [y/N] ").strip().lower()
+        except EOFError:
+            answer = ""
+        if answer not in ("y", "yes"):
+            print("Aborted -- nothing was contacted or written. Re-run with --yes to skip this prompt.")
+            return 0
+
+    conn = db_mod.connect()
+    record_paths = [r["path"] for r in conn.execute("SELECT path FROM records WHERE record_type='project'")]
+
+    any_failed = False
+    for source in sources:
+        fetch = deploys_mod.fetch_github if source == "github" else deploys_mod.fetch_vercel
+        summary = fetch()
+        if not summary.available:
+            print(f"\n[{source}] skipped: {summary.reason}")
+            any_failed = True
+            continue
+        for row in summary.rows:
+            row["matched_record_path"] = deploys_mod.match_record_path(row["name"], record_paths)
+        db_mod.replace_deployments(conn, source, summary.rows)
+        matched = sum(1 for r in summary.rows if r["matched_record_path"])
+        print(f"\n[{source}] {len(summary.rows)} found, {matched} matched to a locally-scanned project")
+
+    print("\nRun `relict search <name>` or inspect `deployments` in data/relict.db for the stored result.")
+    return 1 if any_failed else 0
+
+
 def cmd_map(args: argparse.Namespace) -> int:
     conn = db_mod.connect()
     if not DASHBOARD_DIST.is_dir():
@@ -290,6 +332,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("verify", help="Read-only check that indexed paths still match disk.")
     sp.set_defaults(func=cmd_verify)
+
+    sp = sub.add_parser(
+        "deploys",
+        help="Opt-in: look up live GitHub repos / Vercel projects via your own CLI logins. "
+             "The only Relict command that makes a network call.",
+    )
+    sp.add_argument("--source", action="append", choices=["github", "vercel"],
+                     help="Limit to one source. Repeatable. Default: both.")
+    sp.add_argument("--yes", action="store_true", help="Skip the confirmation prompt.")
+    sp.set_defaults(func=cmd_deploys)
 
     sp = sub.add_parser("map", help="Export the graph and serve the visual dashboard.")
     sp.add_argument("--port", type=int, default=8743)
