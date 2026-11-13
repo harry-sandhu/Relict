@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import GraphView, { GraphViewHandle } from "./GraphView";
 import Overview from "./Overview";
 import JumpCombobox from "./JumpCombobox";
+import RelictMark from "./RelictMark";
+import Splash from "./Splash";
 import { useTheme } from "./useTheme";
 import { GraphData, GraphNode, STATUS_COLORS, TYPE_COLORS, statusForScanStatus } from "./types";
 import "./styles.css";
@@ -314,22 +316,10 @@ export default function App() {
     (visibleTypes.size < ALL_TYPES.length ? 1 : 0) + (minDegree > 0 ? 1 : 0) + (orphansOnly ? 1 : 0);
 
   if (error) {
-    return (
-      <div className="centered">
-        <p>Could not load data.json: {error}</p>
-        <p>
-          Run <code>relict map</code> from the Relict project root to refresh it.
-        </p>
-      </div>
-    );
+    return <Splash error={error} />;
   }
   if (!data) {
-    return (
-      <div className="centered">
-        <div className="spinner" />
-        <p>Loading index…</p>
-      </div>
-    );
+    return <Splash />;
   }
 
   const selectedStatus = selected ? statusForScanStatus(selected.scanStatus) : null;
@@ -342,7 +332,7 @@ export default function App() {
 
       <header className="topbar">
         <div className="brand">
-          <span className="brandMark" aria-hidden="true" />
+          <RelictMark size={19} />
           <h1>Relict</h1>
         </div>
         <div className="searchWrap">
@@ -363,6 +353,9 @@ export default function App() {
         <button className="themeToggle" onClick={cycleTheme} title={`Theme: ${choice}`}>
           {THEME_ICON[choice]}
         </button>
+        <a className="credit" href="https://github.com/harry-sandhu" target="_blank" rel="noreferrer">
+          Built by harry-sandhu
+        </a>
       </header>
 
       <div className="graphShell">
