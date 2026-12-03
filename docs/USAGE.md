@@ -37,6 +37,20 @@ Each result prints its real path. **Open and read that file before
 claiming it can be reused**: the index stores a classification, not a
 guarantee.
 
+If a result shares its exact filename with a handful of other indexed
+records that have *different* content (not the same script copied
+somewhere, an actually different version), search prints a warning
+listing those paths and mtimes, newest first. This is separate from
+`indexer.py`'s exact-duplicate detection (identical content hash, linked
+automatically as `shares_component_with`): that catches byte-for-byte
+copies, this catches the "two or three versions of the same script, one
+of them stale" case a content hash can't, since any edit at all changes
+the hash. Neither claims to know which copy is correct, only which was
+touched most recently; read the file. To avoid noise, this only fires
+for names shared by a handful of records, not a boilerplate filename
+(`__init__.py`, `index.js`, ...) that legitimately exists in hundreds of
+unrelated places.
+
 `--semantic` ranks by embedding similarity instead of keyword match, using
 whatever `relict embed` has already generated. Requires the `embeddings`
 extra and at least one prior `relict embed` run; otherwise it prints a

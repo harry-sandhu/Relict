@@ -108,6 +108,12 @@ def cmd_search(args: argparse.Namespace) -> int:
             print(f"    desc: {r['description'][:160]}")
         if r["language"]:
             print(f"    lang: {r['language']}")
+        variants = db_mod.find_name_variants(conn, r["name"], exclude_id=r["id"])
+        if variants:
+            print(f"    ⚠ {len(variants)} other file(s) named '{r['name']}' with DIFFERENT content "
+                  f"(possible other versions, not auto-linked, newest first):")
+            for v in variants[:5]:
+                print(f"        {v['path']}  (mtime {time.strftime('%Y-%m-%d', time.localtime(v['mtime']))})")
         print()
     return 0
 

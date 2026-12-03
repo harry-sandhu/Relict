@@ -107,6 +107,33 @@ def test_cmd_search_prints_description_and_language(scope_for, test_db, monkeypa
     assert "path:" in out
 
 
+def test_cmd_search_warns_about_name_variants_with_different_content(test_db, monkeypatch):
+    monkeypatch.setattr(db_mod, "connect", lambda *a, **kw: test_db)
+    test_db.execute(
+        "INSERT INTO records (id, path, record_type, name, description, content_hash, mtime, scan_status) "
+        "VALUES ('r1', '/a/util.py', 'component', 'util.py', 'first copy', 'hash_a', 100.0, 'ok')"
+    )
+    test_db.execute(
+        "INSERT INTO records (id, path, record_type, name, description, content_hash, mtime, scan_status) "
+        "VALUES ('r2', '/b/util.py', 'component', 'util.py', 'second copy', 'hash_b', 200.0, 'ok')"
+    )
+    test_db.commit()
+    db_mod.rebuild_fts(test_db)
+    args = cli.build_parser().parse_args(["search", "util.py"])
+    rc, out = _capture(cli.cmd_search, args)
+    assert rc == 0
+    assert "other file(s) named 'util.py' with DIFFERENT content" in out
+
+
+def test_cmd_search_no_variant_warning_for_unique_names(scope_for, test_db, monkeypatch):
+    monkeypatch.setattr(db_mod, "connect", lambda *a, **kw: test_db)
+    indexer.run_scan(scope_for, dry_run=False, conn=test_db)
+    args = cli.build_parser().parse_args(["search", "denoiser"])
+    rc, out = _capture(cli.cmd_search, args)
+    assert rc == 0
+    assert "other file(s) named" not in out
+
+
 def _install_fake_sentence_transformers(monkeypatch):
     class FakeSentenceTransformer:
         def __init__(self, model_name):

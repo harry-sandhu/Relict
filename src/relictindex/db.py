@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS records (
 CREATE INDEX IF NOT EXISTS idx_records_project_root ON records(project_root);
 CREATE INDEX IF NOT EXISTS idx_records_type ON records(record_type);
 CREATE INDEX IF NOT EXISTS idx_records_hash ON records(content_hash);
+CREATE INDEX IF NOT EXISTS idx_records_name ON records(name);
 
 CREATE TABLE IF NOT EXISTS relationships (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -207,7 +208,7 @@ def search(conn: sqlite3.Connection, query: str, limit: int = 25) -> list[sqlite
             SELECT r.* FROM records_fts
             JOIN records r ON r.id = records_fts.id
             WHERE records_fts MATCH ? AND r.scan_status != 'missing'
-            ORDER BY rank LIMIT ?
+            ORDER BY rank, r.mtime DESC LIMIT ?
             """,
             (fts_query, limit),
         ).fetchall()
@@ -222,10 +223,38 @@ def search(conn: sqlite3.Connection, query: str, limit: int = 25) -> list[sqlite
         WHERE scan_status != 'missing' AND (
             name LIKE ? OR description LIKE ? OR path LIKE ? OR
             dependencies LIKE ? OR capabilities LIKE ? OR language LIKE ?
-        ) LIMIT ?
+        ) ORDER BY mtime DESC LIMIT ?
         """,
         (like, like, like, like, like, like, limit),
     ).fetchall()
+
+
+def find_name_variants(conn: sqlite3.Connection, name: str, exclude_id: str | None = None) -> list[sqlite3.Row]:
+    """Other non-missing records sharing this exact name, newest first.
+
+    Catches the "two or three copies of the same script, one of them stale"
+    case: content_hash-based duplicate detection (indexer.py) only links
+    byte-identical files, so a script that drifted even slightly from its
+    other copies shows up here by name instead, with no claim about which
+    copy is "correct" -- just which one was touched most recently."""
+    if not name:
+        return []
+    rows = conn.execute(
+        "SELECT id, path, mtime, content_hash FROM records "
+        "WHERE name = ? AND scan_status != 'missing' ORDER BY mtime DESC LIMIT 20",
+        (name,),
+    ).fetchall()
+    # A name shared by many unrelated projects (__init__.py, index.js, README.md,
+    # ...) is a generic/boilerplate filename, not "the same script, drifted" --
+    # the signal this function exists for is a *handful* of copies, not hundreds.
+    if len(rows) > 8:
+        return []
+    distinct_hashes = {r["content_hash"] for r in rows if r["content_hash"]}
+    if len(distinct_hashes) <= 1:
+        return []  # same name, but identical content (or no hash) -- not a "versions" situation
+    if exclude_id:
+        rows = [r for r in rows if r["id"] != exclude_id]
+    return rows
 
 
 def get_record(conn: sqlite3.Connection, id_or_path: str) -> sqlite3.Row | None:
