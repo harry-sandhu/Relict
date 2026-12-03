@@ -130,14 +130,13 @@ real keyboard/screen-reader equivalent rather than being canvas-only:
 
 Implemented and tested: scanner, classifier, manifest analyzers, SQLite
 index + FTS5 search, CLI (`scan`/`search`/`show`/`status`/`verify`/
-`deploys`/`map`/`doctor`), incremental rescans, the React/TypeScript
+`deploys`/`embed`/`watch`/`mcp-server`/`map`/`doctor`), incremental rescans, the React/TypeScript
 dashboard described above, and a portable clone-and-setup workflow
 (`SETUP_PROMPT.md`) that installs, scans, and configures the Claude Code
 integration on a fresh machine without depending on the original
-developer's environment or database. Test suite: 26 tests covering the
-safety guarantees in the table above plus core scan/index/search behavior
-(`pytest tests/ -v`), small by design (the safety rules are a short,
-well-defined list), not a stand-in for broad fuzz coverage.
+developer's environment or database. Test suite: 256 tests, 99% line
+coverage (`pytest tests/ -v`), covering the safety guarantees in the
+table above plus scan/index/search/embed/watch/mcp-server behavior.
 
 **Platform support**: Linux and macOS are tested and supported. Windows
 runs (`relict doctor` will tell you so) but hasn't been run on real
@@ -167,12 +166,16 @@ filesystem activity settles, instead of needing a manual `relict scan`
 rerun. Makes no network calls; it calls the exact same scan path `relict
 scan` does, so every safety guarantee above applies unchanged.
 
+`relict mcp-server` (opt-in, requires `pip install 'relictindex[mcp]'`)
+exposes `search`/`show`/`status` as MCP tools over stdio, so an MCP
+client like Claude Code can call Relict directly instead of shelling out
+to the CLI; see [`docs/CLAUDE_INTEGRATION.md`](docs/CLAUDE_INTEGRATION.md)'s
+"Option C" for the exact registration command. Every tool it exposes is
+read-only: none of them scan, embed, watch, or write anything, and it
+makes no network calls of its own.
+
 ## License
 
 [PolyForm Noncommercial 1.0.0](LICENSE): free for any noncommercial use
 (personal, educational, research, nonprofit). For commercial licensing,
 contact devindespair@gmail.com.
-
-Not implemented (noted here rather than silently skipped): the optional
-MCP server described in `docs/CLAUDE_INTEGRATION.md` (deliberately not
-built or registered without an explicit ask).

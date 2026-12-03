@@ -91,6 +91,24 @@ one in-flight rescan may not finish before the process exits; nothing is
 corrupted either way (SQLite's WAL commit is atomic per write), you'd just
 pick up those particular changes on the next scan or watch run instead.
 
+## `relict mcp-server`
+
+**Opt-in, requires `pip install 'relictindex[mcp]'`.** Starts an MCP
+server on stdio, exposing `search`, `show`, and `status` as tools so an
+MCP client (Claude Code or any other) can call Relict directly instead of
+shelling out to the CLI. See docs/CLAUDE_INTEGRATION.md's "Option C" for
+the exact registration command.
+
+Every tool this exposes is read-only: none of them scan, embed, watch, or
+write to the database or filesystem. `relict scan`/`embed`/`watch` stay
+CLI-only commands you run deliberately; an MCP client's tool call can
+never trigger them. It makes no network calls of its own.
+
+```bash
+pip install -e ".[mcp]"
+relict mcp-server              # normally started by an MCP client, not run by hand
+```
+
 ## `relict show <id-or-path>`
 
 Full record for one tool/project/skill/etc., plus every relationship it

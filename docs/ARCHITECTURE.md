@@ -28,7 +28,11 @@ src/relictindex/
                 index writes and non-change event types (watchdog's
                 "opened"/"closed_no_write" fire on plain reads) so a rescan
                 never re-triggers itself
-  cli.py        `relict scan|search|show|map|status|verify|doctor|embed|watch`
+  mcp_server.py opt-in MCP server: `mcp` (lazy import, same error pattern
+                as embeddings.py/watcher.py), exposes search/show/status as
+                read-only MCP tools over stdio -- no tool it registers
+                scans, embeds, watches, or writes anything
+  cli.py        `relict scan|search|show|map|status|verify|doctor|embed|watch|mcp-server`
 
 dashboard/      Vite + React + TypeScript, d3-force graph on <canvas>,
                 reads ./data.json at runtime, no backend required
@@ -60,6 +64,11 @@ integration/
      │  watchdog observes configured roots
      ▼
  debounced change  ──►  indexer.run_scan()  (same path as `relict scan`)
+
+ relict mcp-server (opt-in)
+     │  stdio transport, spawned as a subprocess by an MCP client
+     ▼
+ mcp_server.search/show/status  ──►  db.py reads only (SQLite)
 ```
 
 ## Why these choices
@@ -83,6 +92,12 @@ integration/
   `config.DATA_DIR`, since a rescan reads every file it indexes and writes
   to its own database file -- without that filter, a rescan would see its
   own read/write activity as new changes and re-trigger itself forever.
+- **The MCP server only ever reads**: `mcp_server.py` wraps `db.py`'s
+  existing `search`/`get_record`/`get_relationships`/`stats` functions
+  directly; it never calls `indexer.run_scan`, `embeddings.generate_for_index`,
+  or `watcher.start_watching`. Scanning, embedding, and watching stay
+  CLI-only commands a human runs deliberately, never something an MCP
+  client's tool call can trigger.
 - **Record id = sha1(absolute path)**: stable across rescans regardless of
   content changes, so incremental updates are plain upserts keyed by path.
 - **Dry run and real scan share one code path** (`indexer.run_scan`): the

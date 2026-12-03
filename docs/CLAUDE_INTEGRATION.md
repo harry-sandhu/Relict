@@ -1,8 +1,8 @@
 # Integrating Relict with Claude Code
 
 Relict is **not** wired into Claude Code automatically by cloning or
-installing it. This file explains two ways to do it, explains what each
-actually does (and doesn't do), and how to install either one safely
+installing it. This file explains three ways to do it, explains what each
+actually does (and doesn't do), and how to install any of them safely
 without clobbering your existing Claude Code configuration. Nothing in
 this repo edits your Claude Code configuration for you.
 
@@ -11,7 +11,7 @@ this repo edits your Claude Code configuration for you.
 Claude Code starts every session with no memory of what you've already
 built. Without a nudge, it will happily re-implement a tool that already
 exists somewhere on disk. Relict is a local, read-only index of what you've
-already built; either integration below tells Claude Code to consult it
+already built; any integration below tells Claude Code to consult it
 first, before writing something new.
 
 ## Option A (recommended): install the skill
@@ -80,36 +80,76 @@ Treat it as a lead to verify, not ground truth. It never grants Claude
 Code any file access beyond what this environment's tools already have.
 ```
 
-## What neither option does
+## Option C: register the MCP server
 
-- Neither gives Claude Code any new filesystem permissions. Claude Code
-  can only read/run what its existing tool permissions already allow.
-  Relict's own database is a plain file Claude Code can read like any other.
-- Neither runs automatically on every request. The skill loads when Claude
-  Code's own judgment says it's relevant; the CLAUDE.md snippet is always
-  loaded as context but still leaves the decision of *when* to search to
-  Claude Code's normal judgment, same as any other instruction in that
-  file.
-- Neither registers an MCP server. If you want one later (so Relict's
-  search becomes a first-class tool instead of a shell command), that
-  would be a separate, explicit step; see "Optional: MCP server" below.
-  **This repo does not ship an MCP server today**, so don't tell a user one
-  exists unless you've actually built and tested it.
+Options A and B have Claude Code shell out to the `relict` CLI. This
+option instead registers Relict as a proper MCP server, so `search`,
+`show`, and `status` become first-class tools Claude Code can call
+directly, the same way across any editor or IDE that speaks MCP. The
+tradeoff: it needs the `mcp` extra installed, and it's one more thing
+registered in your Claude Code configuration rather than nothing at all.
+
+Every tool this server exposes is read-only. None of them scan, embed,
+watch, or write anything; `relict scan`/`embed`/`watch` stay CLI-only
+commands you run deliberately. It speaks the standard MCP stdio
+transport, the same local-subprocess trust boundary as any other MCP
+server Claude Code spawns; it makes no network calls of its own (the one
+exception elsewhere in Relict, the embeddings model's one-time download,
+is unrelated to this and unaffected by it).
+
+1. Install the extra from this checkout:
+   ```bash
+   source .venv/bin/activate && pip install -e ".[mcp]"
+   ```
+2. Register it with Claude Code, replacing `<RELICT_REPO_PATH>` with the
+   absolute path to this checkout:
+   ```bash
+   claude mcp add relict -- <RELICT_REPO_PATH>/.venv/bin/relict mcp-server
+   ```
+   Or, equivalently, add this to your `.mcp.json`:
+   ```json
+   {
+     "mcpServers": {
+       "relict": {
+         "command": "<RELICT_REPO_PATH>/.venv/bin/relict",
+         "args": ["mcp-server"]
+       }
+     }
+   }
+   ```
+3. Restart Claude Code (or start a new session) so it picks up the newly
+   registered server.
+
+## What these options do and don't do
+
+- None of them give Claude Code any new filesystem permissions. Claude
+  Code can only read/run what its existing tool permissions already
+  allow. Relict's own database is a plain file Claude Code can read like
+  any other, whether through a shell command (A, B) or an MCP tool call
+  (C).
+- A and B don't run automatically on every request. The skill loads when
+  Claude Code's own judgment says it's relevant; the CLAUDE.md snippet is
+  always loaded as context but still leaves the decision of *when* to
+  search to Claude Code's normal judgment, same as any other instruction
+  in that file. C's tools are available every session once registered,
+  the same as any other MCP tool, but still only get called when Claude
+  Code decides a call is relevant, not on a fixed schedule.
+- Only C touches your Claude Code configuration at all (the MCP server
+  registration itself); A and B are plain files outside it.
 
 ## Verifying it worked
 
-Ask Claude Code, in a *different* project directory: *"Do I already have a
-tool that can denoise audio?"* (or substitute a capability you know exists
-in your own index). It should run `relict search`, report the real path of
-anything it finds, and open that file before answering. If it doesn't,
-check that the skill/snippet installed correctly and that
-`<RELICT_REPO_PATH>` was actually replaced with a real, absolute path.
+For A or B: ask Claude Code, in a *different* project directory, *"Do I
+already have a tool that can denoise audio?"* (or substitute a capability
+you know exists in your own index). It should run `relict search`,
+report the real path of anything it finds, and open that file before
+answering. If it doesn't, check that the skill/snippet installed
+correctly and that `<RELICT_REPO_PATH>` was actually replaced with a
+real, absolute path.
 
-## Optional: MCP server
-
-A small MCP server wrapping `relict search` / `relict show` as tools would
-let Claude Code call Relict directly instead of shelling out, and would
-work the same way across editors/IDEs that speak MCP. This repo does not
-ship one, and nothing registers one automatically. Relict stays a plain
-CLI + SQLite file until you decide you want that and ask for it to be
-built and registered in `claude mcp` / `.mcp.json` yourself.
+For C: ask Claude Code to search your Relict index for something you
+know is there. It should call the registered `relict` MCP server's
+`search` tool directly rather than running a shell command. If it
+doesn't, confirm the server is registered (`claude mcp list`) and that
+the `mcp` extra is actually installed in the venv the registered command
+points at.

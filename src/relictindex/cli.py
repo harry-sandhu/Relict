@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 from . import config, db as db_mod, deploys as deploys_mod, embeddings as embeddings_mod, indexer
+from . import mcp_server as mcp_server_mod
 from . import watcher as watcher_mod
 from .exporter import export_graph
 from .server import serve_dashboard
@@ -267,6 +268,14 @@ def cmd_watch(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_mcp_server(args: argparse.Namespace) -> int:
+    """Opt-in only: starts the MCP server on stdio, exposing search/show/
+    status as tools for Claude Code or any other MCP client. Requires the
+    'mcp' extra. Every exposed tool is read-only -- none of them scan,
+    embed, watch, or write to the database or filesystem."""
+    return mcp_server_mod.main()
+
+
 def cmd_map(args: argparse.Namespace) -> int:
     conn = db_mod.connect()
     if not DASHBOARD_DIST.is_dir():
@@ -426,6 +435,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--debounce", type=float, default=watcher_mod.DEBOUNCE_SECONDS,
                      help=f"Seconds of quiet before a rescan fires (default: {watcher_mod.DEBOUNCE_SECONDS}).")
     sp.set_defaults(func=cmd_watch)
+
+    sp = sub.add_parser(
+        "mcp-server",
+        help="Opt-in: start an MCP server (stdio) exposing search/show/status as tools. "
+             "Requires the 'mcp' extra. Every exposed tool is read-only.",
+    )
+    sp.set_defaults(func=cmd_mcp_server)
 
     sp = sub.add_parser("map", help="Export the graph and serve the visual dashboard.")
     sp.add_argument("--port", type=int, default=8743)
