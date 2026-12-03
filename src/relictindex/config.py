@@ -86,6 +86,11 @@ SENSITIVE_FILENAME_PATTERNS = (
 )
 SENSITIVE_EXTENSIONS = {".pem", ".key", ".pfx", ".p12", ".crt", ".asc", ".gpg", ".kdbx"}
 
+# Windows has no POSIX executable permission bit (os.lstat().st_mode always
+# reports a fixed mode there), so executability is inferred from extension
+# instead on that platform. See scanner.py's is_executable detection.
+WINDOWS_EXECUTABLE_EXTENSIONS = {".exe", ".bat", ".cmd", ".com", ".ps1", ".msi"}
+
 # Secret-shaped substrings redacted from any text that IS read (belt & suspenders).
 SECRET_PATTERN_HINTS = (
     "api_key", "apikey", "api-key", "secret", "password", "passwd", "token",

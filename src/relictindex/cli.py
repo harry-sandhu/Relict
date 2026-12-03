@@ -249,8 +249,11 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     if system in ("Linux", "Darwin"):
         ok("Platform", f"{system} -- supported")
     elif system == "Windows":
-        warn("Platform", "Windows is not tested. Symlink and permission semantics differ; "
-             "expect rough edges, particularly around symlink handling and hidden-file conventions.")
+        warn("Platform", "Windows runs but has not been tested on real Windows hardware/CI. "
+             "Known difference: executability is inferred from file extension "
+             "(.exe/.bat/.cmd/.com/.ps1/.msi) instead of POSIX permission bits, since "
+             "Windows doesn't expose those. Symlink reparse-point handling is also unverified. "
+             "File an issue if you hit something.")
     else:
         warn("Platform", f"{system} is untested. Linux and macOS are the supported platforms.")
 

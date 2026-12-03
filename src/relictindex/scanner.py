@@ -142,7 +142,12 @@ def inspect_file(path: str, project_root: str | None) -> Inspected:
             "confidence": "low", "scan_status": "skipped_symlink", "is_executable": 0, "is_symlink": 1,
         }, warnings=["symlink: not followed or opened"])
 
-    is_executable = bool(lst.st_mode & 0o111)
+    if os.name == "nt":
+        # os.lstat().st_mode carries no real permission bits on Windows;
+        # infer executability from extension instead.
+        is_executable = ext in config.WINDOWS_EXECUTABLE_EXTENSIONS
+    else:
+        is_executable = bool(lst.st_mode & 0o111)
     size = lst.st_size
     mtime = lst.st_mtime
 

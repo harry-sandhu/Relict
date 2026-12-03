@@ -84,7 +84,7 @@ def parse_requirements_txt(text: str) -> ManifestInfo | None:
         line = line.strip()
         if not line or line.startswith(("#", "-")):
             continue
-        name = re.split(r"[=<>~!\[; ]", line, 1)[0].strip()
+        name = re.split(r"[=<>~!\[; ]", line, maxsplit=1)[0].strip()
         if name:
             deps.append(name)
     if not deps:
