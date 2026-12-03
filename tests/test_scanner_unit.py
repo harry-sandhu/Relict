@@ -153,7 +153,7 @@ def test_inspect_file_symlinked_file_is_skipped(tmp_path):
 def test_inspect_file_windows_executable_detection(tmp_path, monkeypatch):
     f = tmp_path / "tool.exe"
     f.write_bytes(b"not a real PE binary, just bytes for the test")
-    monkeypatch.setattr(os, "name", "nt")
+    monkeypatch.setattr(scanner, "_is_windows", lambda: True)
     result = scanner.inspect_file(str(f), None)
     assert result.fields["is_executable"] == 1
 
@@ -161,7 +161,7 @@ def test_inspect_file_windows_executable_detection(tmp_path, monkeypatch):
 def test_inspect_file_windows_non_executable_extension(tmp_path, monkeypatch):
     f = tmp_path / "notes.txt"
     f.write_text("just notes")
-    monkeypatch.setattr(os, "name", "nt")
+    monkeypatch.setattr(scanner, "_is_windows", lambda: True)
     result = scanner.inspect_file(str(f), None)
     assert result.fields["is_executable"] == 0
 

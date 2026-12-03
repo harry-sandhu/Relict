@@ -20,6 +20,14 @@ from . import analyzers, classify, config, secrets
 from .config import ScanScope
 
 
+def _is_windows() -> bool:
+    """Indirection so tests can simulate Windows without mutating the real
+    os.name, which pytest's own internals (and pathlib generally) also read --
+    monkeypatching os.name directly can crash test *reporting* itself if the
+    patched test fails for any reason, on some Python/pytest versions."""
+    return os.name == "nt"
+
+
 @dataclass
 class DirEntry:
     path: str
@@ -142,7 +150,7 @@ def inspect_file(path: str, project_root: str | None) -> Inspected:
             "confidence": "low", "scan_status": "skipped_symlink", "is_executable": 0, "is_symlink": 1,
         }, warnings=["symlink: not followed or opened"])
 
-    if os.name == "nt":
+    if _is_windows():
         # os.lstat().st_mode carries no real permission bits on Windows;
         # infer executability from extension instead.
         is_executable = ext in config.WINDOWS_EXECUTABLE_EXTENSIONS
