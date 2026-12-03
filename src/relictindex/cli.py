@@ -411,7 +411,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser(
         "deploys",
         help="Opt-in: look up live GitHub repos / Vercel projects via your own CLI logins. "
-             "The only Relict command that makes a network call.",
+             "Makes a network call every run (the other opt-in exception is `embed`'s "
+             "one-time model download).",
     )
     sp.add_argument("--source", action="append", choices=["github", "vercel"],
                      help="Limit to one source. Repeatable. Default: both.")

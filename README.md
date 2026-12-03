@@ -25,9 +25,10 @@ model from Hugging Face; every run after that is fully offline. Plain
   excludes `.claude/`'s own session transcripts, shell snapshots, and env
   dumps from scanning entirely (see the safety table below).
 - Stores everything in one local SQLite file (`data/relict.db`), with no
-  network calls and no external services, with just one exception: the
-  opt-in `relict deploys` command, which never runs on its own and always
-  asks before contacting anything (see below).
+  network calls and no external services, with two disclosed exceptions:
+  the opt-in `relict deploys` command (never runs on its own, always asks
+  before contacting anything) and `relict embed`'s one-time model download
+  (see below for both).
 - Searchable from the CLI (`relict search "..."`) and visually, in an
   offline dashboard (`relict map`) with a force-directed graph, click-to-
   drill-down local views, and shareable deep links.
