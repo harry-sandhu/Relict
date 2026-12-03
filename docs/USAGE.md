@@ -8,7 +8,7 @@ only writes to `data/relict.db`.
 
 Walks the configured roots (default: `~`), classifies every file, and
 (unless `--dry-run`) upserts records/relationships into the index. Safe to
-re-run any time — it's fully incremental: unchanged files are skipped from
+re-run any time: it's fully incremental, so unchanged files are skipped from
 re-analysis by content hash comparison is not required since classification
 is cheap, but writes are idempotent upserts keyed by path. Files that
 existed in a previous scan but are no longer found are marked
@@ -34,7 +34,7 @@ relict search "API authentication"
 ```
 
 Each result prints its real path. **Open and read that file before
-claiming it can be reused** — the index stores a classification, not a
+claiming it can be reused**: the index stores a classification, not a
 guarantee.
 
 ## `relict show <id-or-path>`
@@ -70,15 +70,15 @@ GitHub repos and Vercel projects, then stores the result in a separate
 `deployments` table in `data/relict.db` (never mixed into `records`, so
 it's always clear which rows came from disk vs. from a remote API).
 
-It never runs automatically — not from `relict scan`, not from anything
-else — and it always explains what it's about to do and asks `Proceed?
+It never runs automatically, not from `relict scan`, not from anything
+else, and it always explains what it's about to do and asks `Proceed?
 [y/N]` before contacting anything, unless you pass `--yes` (for
 non-interactive use, after you've already decided). If `gh`/`vercel` aren't
 installed or aren't logged in, that source is skipped and reported, not
 treated as an error.
 
 Each result gets a best-effort match to a locally-scanned project path by
-name similarity — this is a heuristic, not authoritative; confirm with
+name similarity. This is a heuristic, not authoritative; confirm with
 `relict show <path>` before trusting a specific match, especially for
 generically-named projects (`web`, `frontend`, `backend`, etc.) where it's
 more likely to be wrong.
@@ -89,7 +89,7 @@ Exports the current index to `dashboard/dist/data.json` and serves the
 built dashboard on `http://127.0.0.1:8743` (localhost only). Requires
 `dashboard/dist` to already be built (`cd dashboard && npm run build`,
 once). `--export-only` just refreshes `data.json` without starting a
-server — useful if you're already serving `dashboard/dist` another way.
+server, useful if you're already serving `dashboard/dist` another way.
 
 In the dashboard: search filters and dims non-matching nodes, the
 sidebar toggles record types on/off, clicking a node opens its real path,

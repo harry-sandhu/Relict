@@ -59,7 +59,7 @@ integration/
   guaranteed to classify exactly what a real scan would.
 - **Canvas instead of SVG/WebGL for the graph**: handles a few thousand
   nodes smoothly without the dependency weight of Three.js/WebGL, and
-  degrades gracefully — it's drawing circles and lines, not 3D geometry.
+  degrades gracefully: it's drawing circles and lines, not 3D geometry.
 - **No backend process for the dashboard**: `relict map` just refreshes a
   static JSON file next to the built dashboard and serves both with
   `http.server`. The dashboard works from that file alone if opened later

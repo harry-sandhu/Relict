@@ -17,7 +17,7 @@ starts a localhost server, rather than opening the file directly.
 **A scan is slow**
 Most of the cost is directory traversal across a large home directory.
 Narrow scope with `--root` while iterating, and check `relict status`
-afterward for `dirs_excluded` — if it's low, your exclusion list probably
+afterward for `dirs_excluded`. If it's low, your exclusion list probably
 isn't catching a large noisy directory (large data dumps, model weight
 caches, etc.); add it via `--exclude NAME` or `~/.relict/config.toml`.
 
@@ -25,18 +25,18 @@ caches, etc.); add it via `--exclude NAME` or `~/.relict/config.toml`.
 Run `relict scan` (not just `--dry-run`) so it's actually written, then
 `relict status` to confirm `total_records` grew. If it's in a directory
 whose basename starts with `.` (other than `.claude`/`.github`), it's
-excluded by default — add it to `ALLOWED_HIDDEN_DIR_NAMES` equivalent via
+excluded by default; add it to `ALLOWED_HIDDEN_DIR_NAMES` equivalent via
 config, or move it, or ask for that exclusion rule to be relaxed.
 
 **A record's description is empty or `[content not read: ...]`**
 That's by design for `.env`, private keys, and other credential-shaped
-files — their content is never read. For other files, an empty
+files; their content is never read. For other files, an empty
 description usually means no README/manifest `description` field was
 found, or the file was too large/binary to analyze (`scan_status`).
 
 **I want to undo a scan**
 Delete `data/relict.db` (and the `-wal`/`-shm` files next to it if
-present). Nothing outside this repo is touched by that deletion — your
+present). Nothing outside this repo is touched by that deletion: your
 original files are never modified by Relict in the first place.
 
 **Permission errors during scan**
@@ -54,7 +54,7 @@ deliberately excluded from the video extension list (see
 genuine `.ts` video file will instead go through the normal binary-sniff
 path (read up to the 300KB cap to detect it's binary, never decoded as
 video) and end up classified as a generic `component` with no
-description — this is a known, accepted tradeoff, not a bug.
+description. This is a known, accepted tradeoff, not a bug.
 
 **Why doesn't Relict index my Claude Code session history / shell snapshots?**
 On purpose. `~/.claude/` holds developer-authored content (skills, agents,
@@ -70,22 +70,24 @@ ever pasted into a session. This applies to every `.claude/` directory
 found (home or per-project), not just `~/.claude`.
 
 **`relict doctor` reports a FAIL**
-The exit code is non-zero and setup should stop there — each line names
+The exit code is non-zero and setup should stop there. Each line names
 the problem and the fix (e.g. an unwritable data directory, a Python
 version below 3.11). WARN lines are informational and safe to proceed
 past (no database yet before the first scan, Node/npm missing if you only
 want the CLI, etc.).
 
 **Running on Windows**
-Not currently supported — see [`SETUP.md`](SETUP.md#platform-support). The
-symlink-safety checks in particular assume POSIX semantics. Use WSL2
-instead, which behaves like any other Linux environment.
+Runs, but hasn't been run on real Windows hardware or CI; see
+[`SETUP.md`](SETUP.md#platform-support) for what's already handled
+(executable detection) versus what's unverified (symlink/reparse-point
+handling). WSL2 works like any other Linux environment if you'd rather
+avoid the unverified native path entirely.
 
 **I suspect a secret leaked into the index**
 Search for it: `relict search "<suspected value>"`. If found, report
 which file/parser let it through (open an issue in your own notes, or fix
 `secrets.SENSITIVE_FILENAME_PATTERNS` / `secrets.redact` and re-scan).
 Sensitive files (`.env*`, private keys, credential stores) are supposed
-to never have their content read at all — if one shows a real description
+to never have their content read at all. If one shows a real description
 instead of `[content not read: ...]`, that's a bug in
 `secrets.is_sensitive_file` worth fixing before trusting the index further.
