@@ -10,7 +10,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import config, db as db_mod, deploys as deploys_mod, indexer
+from . import config, db as db_mod, deploys as deploys_mod, embeddings as embeddings_mod, indexer
 from .exporter import export_graph
 from .server import serve_dashboard
 
@@ -69,6 +69,31 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 def cmd_search(args: argparse.Namespace) -> int:
     conn = db_mod.connect()
+    if args.semantic:
+        if db_mod.count_embeddings(conn, embeddings_mod.MODEL_NAME) == 0:
+            print(
+                "No embeddings found yet. Run `relict embed` first (requires the "
+                "'embeddings' extra: pip install 'relictindex[embeddings]').",
+                file=sys.stderr,
+            )
+            return 1
+        try:
+            scored = embeddings_mod.semantic_search(conn, args.query, limit=args.limit)
+        except embeddings_mod.EmbeddingsUnavailable as e:
+            print(str(e), file=sys.stderr)
+            return 1
+        if not scored:
+            print("No matches.")
+            return 0
+        for r, score in scored:
+            print(f"[{r['record_type']:<13}] {r['name'] or '(unnamed)'}  ({r['id'][:10]})  score={score:.3f}")
+            print(f"    path: {r['path']}")
+            if r["description"]:
+                print(f"    desc: {r['description'][:160]}")
+            if r["language"]:
+                print(f"    lang: {r['language']}")
+            print()
+        return 0
     rows = db_mod.search(conn, args.query, limit=args.limit)
     if not rows:
         print("No matches.")
@@ -207,6 +232,25 @@ def cmd_deploys(args: argparse.Namespace) -> int:
     return 1 if any_failed else 0
 
 
+def cmd_embed(args: argparse.Namespace) -> int:
+    """Opt-in only: generates semantic embeddings for the current index, for
+    `relict search --semantic`. Requires the 'embeddings' extra. The one
+    time this needs the network is loading the model the first time ever
+    on this machine (cached locally after); nothing else here does."""
+    conn = db_mod.connect()
+    try:
+        summary = embeddings_mod.generate_for_index(conn, force=args.force)
+    except embeddings_mod.EmbeddingsUnavailable as e:
+        print(str(e), file=sys.stderr)
+        return 1
+    print(f"Embedded:        {summary.embedded}")
+    print(f"Already current: {summary.skipped_already_embedded}")
+    print(f"Skipped (empty): {summary.skipped_empty_text}")
+    print(f"Duration:        {summary.duration_s:.1f}s")
+    print("\nRun `relict search --semantic \"<query>\"` to use it.")
+    return 0
+
+
 def cmd_map(args: argparse.Namespace) -> int:
     conn = db_mod.connect()
     if not DASHBOARD_DIST.is_dir():
@@ -324,6 +368,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("search", help="Search the index.")
     sp.add_argument("query")
     sp.add_argument("--limit", type=int, default=25)
+    sp.add_argument("--semantic", action="store_true",
+                     help="Rank by embedding similarity instead of keyword match. "
+                          "Requires `relict embed` to have been run first.")
     sp.set_defaults(func=cmd_search)
 
     sp = sub.add_parser("show", help="Show full detail for a record (id or path).")
@@ -345,6 +392,14 @@ def build_parser() -> argparse.ArgumentParser:
                      help="Limit to one source. Repeatable. Default: both.")
     sp.add_argument("--yes", action="store_true", help="Skip the confirmation prompt.")
     sp.set_defaults(func=cmd_deploys)
+
+    sp = sub.add_parser(
+        "embed",
+        help="Opt-in: generate semantic embeddings for the index, for `search --semantic`. "
+             "Requires the 'embeddings' extra; downloads a model once, then runs offline.",
+    )
+    sp.add_argument("--force", action="store_true", help="Re-embed records that already have a current embedding.")
+    sp.set_defaults(func=cmd_embed)
 
     sp = sub.add_parser("map", help="Export the graph and serve the visual dashboard.")
     sp.add_argument("--port", type=int, default=8743)

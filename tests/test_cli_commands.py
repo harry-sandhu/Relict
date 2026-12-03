@@ -7,7 +7,9 @@ import time
 
 import pytest
 
-from relictindex import cli, config, db as db_mod, deploys as deploys_mod, indexer
+import types
+
+from relictindex import cli, config, db as db_mod, deploys as deploys_mod, embeddings as embeddings_mod, indexer
 
 
 def _capture(func, *args, **kwargs):
@@ -100,6 +102,109 @@ def test_cmd_search_prints_description_and_language(scope_for, test_db, monkeypa
     rc, out = _capture(cli.cmd_search, args)
     assert rc == 0
     assert "path:" in out
+
+
+def _install_fake_sentence_transformers(monkeypatch):
+    class FakeSentenceTransformer:
+        def __init__(self, model_name):
+            pass
+
+        def encode(self, text):
+            return [float(len(text))]
+
+    monkeypatch.setitem(sys.modules, "sentence_transformers",
+                         types.SimpleNamespace(SentenceTransformer=FakeSentenceTransformer))
+
+
+def test_cmd_search_semantic_without_embeddings_errors(test_db, monkeypatch):
+    monkeypatch.setattr(db_mod, "connect", lambda *a, **kw: test_db)
+    args = cli.build_parser().parse_args(["search", "--semantic", "anything"])
+    rc, out = _capture(cli.cmd_search, args)
+    assert rc == 1
+
+
+def test_cmd_search_semantic_errors_when_extra_not_installed(test_db, monkeypatch):
+    monkeypatch.setattr(db_mod, "connect", lambda *a, **kw: test_db)
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
+    embeddings_mod._model = None
+    # Seed one embedding row directly so count_embeddings() > 0 and the
+    # "no embeddings yet" short-circuit doesn't fire before the real check.
+    test_db.execute(
+        "INSERT INTO records (id, path, record_type, name, scan_status) VALUES ('r1', '/x/r1', 'tool', 't', 'ok')"
+    )
+    db_mod.upsert_embedding(test_db, "r1", embeddings_mod.MODEL_NAME, [1.0])
+    test_db.commit()
+    args = cli.build_parser().parse_args(["search", "--semantic", "anything"])
+    rc, out = _capture(cli.cmd_search, args)
+    assert rc == 1
+
+
+def test_cmd_search_semantic_no_matches_when_all_embedded_records_missing(test_db, monkeypatch):
+    monkeypatch.setattr(db_mod, "connect", lambda *a, **kw: test_db)
+    _install_fake_sentence_transformers(monkeypatch)
+    embeddings_mod._model = None
+    test_db.execute(
+        "INSERT INTO records (id, path, record_type, name, scan_status) VALUES ('r1', '/x/r1', 'tool', 't', 'ok')"
+    )
+    db_mod.upsert_embedding(test_db, "r1", embeddings_mod.MODEL_NAME, [1.0])
+    test_db.execute("UPDATE records SET scan_status='missing' WHERE id='r1'")
+    test_db.commit()
+    args = cli.build_parser().parse_args(["search", "--semantic", "anything"])
+    rc, out = _capture(cli.cmd_search, args)
+    assert rc == 0
+    assert "No matches." in out
+
+
+def test_cmd_search_semantic_prints_ranked_matches(scope_for, test_db, monkeypatch):
+    monkeypatch.setattr(db_mod, "connect", lambda *a, **kw: test_db)
+    _install_fake_sentence_transformers(monkeypatch)
+    embeddings_mod._model = None
+    indexer.run_scan(scope_for, dry_run=False, conn=test_db)
+    embed_args = cli.build_parser().parse_args(["embed"])
+    rc, _ = _capture(cli.cmd_embed, embed_args)
+    assert rc == 0
+
+    search_args = cli.build_parser().parse_args(["search", "--semantic", "denoiser"])
+    rc, out = _capture(cli.cmd_search, search_args)
+    assert rc == 0
+    assert "score=" in out
+
+
+# ---- cmd_embed ----
+
+def test_cmd_embed_reports_summary(scope_for, test_db, monkeypatch):
+    monkeypatch.setattr(db_mod, "connect", lambda *a, **kw: test_db)
+    _install_fake_sentence_transformers(monkeypatch)
+    embeddings_mod._model = None
+    indexer.run_scan(scope_for, dry_run=False, conn=test_db)
+    args = cli.build_parser().parse_args(["embed"])
+    rc, out = _capture(cli.cmd_embed, args)
+    assert rc == 0
+    assert "Embedded:" in out
+
+
+def test_cmd_embed_errors_when_extra_not_installed(test_db, monkeypatch):
+    monkeypatch.setattr(db_mod, "connect", lambda *a, **kw: test_db)
+    test_db.execute(
+        "INSERT INTO records (id, path, record_type, name, scan_status) VALUES ('r1', '/x/r1', 'tool', 't', 'ok')"
+    )
+    test_db.commit()
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
+    embeddings_mod._model = None
+    args = cli.build_parser().parse_args(["embed"])
+    rc, out = _capture(cli.cmd_embed, args)
+    assert rc == 1
+
+
+def test_cmd_embed_force_flag_reembeds(scope_for, test_db, monkeypatch):
+    monkeypatch.setattr(db_mod, "connect", lambda *a, **kw: test_db)
+    _install_fake_sentence_transformers(monkeypatch)
+    embeddings_mod._model = None
+    indexer.run_scan(scope_for, dry_run=False, conn=test_db)
+    cli.cmd_embed(cli.build_parser().parse_args(["embed"]))
+    rc, out = _capture(cli.cmd_embed, cli.build_parser().parse_args(["embed", "--force"]))
+    assert rc == 0
+    assert "Already current: 0" in out
 
 
 # ---- cmd_show ----

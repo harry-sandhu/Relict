@@ -11,7 +11,12 @@ not something that watches or changes it.
 The only process that can read the index is whatever already has read
 access to this folder, same as any other file on your disk; see the
 safety table below for exactly how that's enforced and tested, not just
-claimed.
+claimed. The one deliberate exception: the fully optional `relict embed` /
+`relict search --semantic` commands, which only run if you install the
+`embeddings` extra and type one of those commands yourself. The first
+time either runs on a machine, it downloads a small (~80MB) embedding
+model from Hugging Face; every run after that is fully offline. Plain
+`relict scan` and `relict search` never touch this and never will.
 
 - Scans once, incrementally thereafter; never modifies, moves, deletes, or
   executes anything it finds.
@@ -144,9 +149,17 @@ something else.
 `relict deploys` (opt-in, see [`docs/USAGE.md`](docs/USAGE.md)) cross-
 references your locally-scanned projects against your live GitHub repos
 and Vercel deployments, using your own already-authenticated `gh`/`vercel`
-CLI sessions. It is the one command in Relict that reaches the network,
-it never runs unless you explicitly invoke it, and it always asks for
-confirmation first (`--yes` to skip the prompt once you've decided).
+CLI sessions. It never runs unless you explicitly invoke it, and it
+always asks for confirmation first (`--yes` to skip the prompt once
+you've decided).
+
+`relict embed` (opt-in, requires `pip install 'relictindex[embeddings]'`)
+generates local semantic embeddings for the index, stored in
+`data/relict.db` alongside everything else; `relict search --semantic`
+then ranks by embedding similarity instead of keyword match. The only
+network access either makes is downloading the embedding model once,
+the first time it ever runs on a machine; every run after that is fully
+offline, and plain `relict search` (no flag) is untouched by any of this.
 
 ## License
 
@@ -157,8 +170,6 @@ contact devindespair@gmail.com.
 Not implemented (noted here rather than silently skipped): a filesystem
 watcher for live updates (`watchdog` is listed as an optional dependency
 but no watcher process exists yet, so rescanning today means re-running
-`relict scan`), a semantic/embedding search layer (keyword/FTS search only,
-per the brief's "start with reliable local search before introducing
-optional embeddings"), and the optional MCP server described in
+`relict scan`), and the optional MCP server described in
 `docs/CLAUDE_INTEGRATION.md` (deliberately not built or registered without
 an explicit ask).

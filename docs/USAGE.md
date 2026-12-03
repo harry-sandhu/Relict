@@ -21,7 +21,7 @@ relict scan --root ~/projects --root ~/.claude
 relict scan --exclude "my_big_cache_dir"
 ```
 
-## `relict search "<query>"`
+## `relict search "<query>" [--semantic]`
 
 Full-text search (SQLite FTS5 with a fallback to `LIKE` if FTS can't parse
 the query) over name, description, capabilities, dependencies, language,
@@ -36,6 +36,33 @@ relict search "API authentication"
 Each result prints its real path. **Open and read that file before
 claiming it can be reused**: the index stores a classification, not a
 guarantee.
+
+`--semantic` ranks by embedding similarity instead of keyword match, using
+whatever `relict embed` has already generated. Requires the `embeddings`
+extra and at least one prior `relict embed` run; otherwise it prints a
+clear error telling you which of the two is missing, rather than silently
+falling back to keyword search.
+
+## `relict embed [--force]`
+
+**Opt-in, requires `pip install 'relictindex[embeddings]'`.** Generates a
+local semantic embedding for every indexed record that doesn't already
+have one (or every record, with `--force`), storing the vectors in their
+own `embeddings` table in `data/relict.db`. This is what `relict search
+--semantic` reads from; running `relict embed` again after a `relict scan`
+picks up anything new or changed, incrementally.
+
+The only network access this (or `search --semantic`) ever makes is
+downloading the embedding model the first time either command runs on a
+given machine; it's cached locally after that and every later run is
+fully offline. `relict embed` prints that disclosure before it happens,
+every time the model needs loading, not just once silently.
+
+```bash
+relict embed                 # embed anything not already embedded
+relict embed --force         # re-embed everything, e.g. after a model change
+relict search --semantic "find something that resizes images"
+```
 
 ## `relict show <id-or-path>`
 
@@ -63,8 +90,10 @@ deciding whether to re-scan.
 
 ## `relict deploys [--source github|vercel] [--yes]`
 
-**Opt-in, and the only Relict command that makes a network call.** Every
-other command in this list is local-filesystem-only. This one shells out to
+**Opt-in; one of only two Relict commands that make a network call** (the
+other being `relict embed`/`search --semantic`'s one-time model download,
+above). Every other command in this list is local-filesystem-only. This
+one shells out to
 your own already-authenticated `gh` and `vercel` CLIs to list your live
 GitHub repos and Vercel projects, then stores the result in a separate
 `deployments` table in `data/relict.db` (never mixed into `records`, so

@@ -83,6 +83,17 @@ CREATE TABLE IF NOT EXISTS deployments (
     fetched_at REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_deployments_source ON deployments(source);
+
+-- Populated only by `relict embed`, which is opt-in and requires the
+-- `embeddings` extra. Vectors are stored as packed floats (see
+-- embeddings.pack_vector), not JSON, to keep this cheap at scale.
+CREATE TABLE IF NOT EXISTS embeddings (
+    record_id TEXT PRIMARY KEY,
+    model_name TEXT NOT NULL,
+    vector BLOB NOT NULL,
+    created_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_embeddings_model ON embeddings(model_name);
 """
 
 
@@ -252,6 +263,52 @@ def replace_deployments(conn: sqlite3.Connection, source: str, rows: list[dict])
 
 def list_deployments(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     return conn.execute("SELECT * FROM deployments ORDER BY source, name").fetchall()
+
+
+def upsert_embedding(conn: sqlite3.Connection, record_id: str, model_name: str, vector: list[float]) -> None:
+    from .embeddings import pack_vector
+
+    conn.execute(
+        """
+        INSERT INTO embeddings (record_id, model_name, vector, created_at)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(record_id) DO UPDATE SET
+            model_name=excluded.model_name, vector=excluded.vector, created_at=excluded.created_at
+        """,
+        (record_id, model_name, pack_vector(vector), time.time()),
+    )
+
+
+def has_embedding(conn: sqlite3.Connection, record_id: str, model_name: str) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM embeddings WHERE record_id = ? AND model_name = ?", (record_id, model_name)
+    ).fetchone()
+    return row is not None
+
+
+def count_embeddings(conn: sqlite3.Connection, model_name: str | None = None) -> int:
+    if model_name is None:
+        return conn.execute("SELECT COUNT(*) c FROM embeddings").fetchone()["c"]
+    return conn.execute(
+        "SELECT COUNT(*) c FROM embeddings WHERE model_name = ?", (model_name,)
+    ).fetchone()["c"]
+
+
+def iter_embeddings(conn: sqlite3.Connection, model_name: str):
+    """Yields (record_id, vector) for every stored embedding of `model_name`
+    whose record is not flagged missing."""
+    from .embeddings import unpack_vector
+
+    rows = conn.execute(
+        """
+        SELECT e.record_id, e.vector FROM embeddings e
+        JOIN records r ON r.id = e.record_id
+        WHERE e.model_name = ? AND r.scan_status != 'missing'
+        """,
+        (model_name,),
+    ).fetchall()
+    for row in rows:
+        yield row["record_id"], unpack_vector(row["vector"])
 
 
 def start_scan_run(conn: sqlite3.Connection, root: str, dry_run: bool) -> int:

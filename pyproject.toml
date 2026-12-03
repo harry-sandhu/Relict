@@ -13,6 +13,7 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest>=7.0"]
 watch = ["watchdog>=3.0"]
+embeddings = ["sentence-transformers>=2.2"]
 
 [project.scripts]
 relict = "relictindex.cli:main"

@@ -4,6 +4,14 @@ import sys
 from relictindex import cli, db as db_mod
 
 
+def _insert_basic_record(conn, record_id):
+    conn.execute(
+        "INSERT INTO records (id, path, record_type, name, scan_status) VALUES (?, ?, 'tool', 'thing', 'ok')",
+        (record_id, f"/x/{record_id}"),
+    )
+    conn.commit()
+
+
 def test_search_falls_back_to_like_on_fts_syntax_error(test_db):
     test_db.execute(
         "INSERT INTO records (id, path, record_type, name, description, scan_status) "
@@ -53,3 +61,36 @@ def test_cmd_show_handles_malformed_json_field_gracefully(test_db, monkeypatch):
         sys.stdout = old
     assert rc == 0
     assert "not-valid-json[[[" in buf.getvalue()
+
+
+def test_upsert_embedding_round_trips_via_has_and_iter(test_db):
+    _insert_basic_record(test_db, "r1")
+    db_mod.upsert_embedding(test_db, "r1", "model-a", [0.5, -1.0, 2.0])
+    assert db_mod.has_embedding(test_db, "r1", "model-a") is True
+    assert db_mod.has_embedding(test_db, "r1", "model-b") is False
+    assert db_mod.count_embeddings(test_db) == 1
+    assert db_mod.count_embeddings(test_db, "model-a") == 1
+    assert db_mod.count_embeddings(test_db, "model-b") == 0
+
+    pairs = list(db_mod.iter_embeddings(test_db, "model-a"))
+    assert len(pairs) == 1
+    record_id, vector = pairs[0]
+    assert record_id == "r1"
+    assert vector == [0.5, -1.0, 2.0]
+
+
+def test_upsert_embedding_overwrites_on_conflict(test_db):
+    _insert_basic_record(test_db, "r1")
+    db_mod.upsert_embedding(test_db, "r1", "model-a", [1.0])
+    db_mod.upsert_embedding(test_db, "r1", "model-b", [2.0, 3.0])
+    assert db_mod.has_embedding(test_db, "r1", "model-a") is False
+    assert db_mod.has_embedding(test_db, "r1", "model-b") is True
+    assert db_mod.count_embeddings(test_db) == 1
+
+
+def test_iter_embeddings_excludes_missing_records(test_db):
+    _insert_basic_record(test_db, "r1")
+    db_mod.upsert_embedding(test_db, "r1", "model-a", [1.0])
+    test_db.execute("UPDATE records SET scan_status='missing' WHERE id='r1'")
+    test_db.commit()
+    assert list(db_mod.iter_embeddings(test_db, "model-a")) == []

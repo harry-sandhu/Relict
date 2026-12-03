@@ -16,10 +16,13 @@ src/relictindex/
                 builds project-root records, resolves dependency edges,
                 detects duplicate content across locations, marks removed
                 files as `missing` (never deletes)
-  db.py         SQLite schema, upserts, FTS5 search, stats
+  db.py         SQLite schema, upserts, FTS5 search, stats, embedding storage
   exporter.py   SQLite -> single data.json for the dashboard
   server.py     localhost-only static file server (stdlib http.server)
-  cli.py        `relict scan|search|show|map|status|verify|doctor`
+  embeddings.py opt-in semantic search: sentence-transformers (lazy import,
+                raises a clear error if the `embeddings` extra isn't
+                installed), cosine similarity, vector pack/unpack
+  cli.py        `relict scan|search|show|map|status|verify|doctor|embed`
 
 dashboard/      Vite + React + TypeScript, d3-force graph on <canvas>,
                 reads ./data.json at runtime, no backend required
@@ -52,6 +55,13 @@ integration/
 
 - **SQLite + FTS5**: single file, no server, full-text search without an
   external index, trivially backed up by copying one file.
+- **Embeddings are opt-in and additive, never a replacement for FTS5**:
+  `embeddings.py` is only imported by `cli.py`'s `embed`/`search --semantic`
+  paths, lazily imports `sentence_transformers` inside a function (not at
+  module level), and raises a clear error pointing at `pip install
+  'relictindex[embeddings]'` if it's missing. Vectors are stored as packed
+  floats in their own `embeddings` table, keyed by `model_name` so a model
+  change doesn't silently mix incompatible vectors.
 - **Record id = sha1(absolute path)**: stable across rescans regardless of
   content changes, so incremental updates are plain upserts keyed by path.
 - **Dry run and real scan share one code path** (`indexer.run_scan`): the
