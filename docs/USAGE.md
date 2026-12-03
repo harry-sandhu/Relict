@@ -109,6 +109,46 @@ pip install -e ".[mcp]"
 relict mcp-server              # normally started by an MCP client, not run by hand
 ```
 
+## `relict portfolio add|remove|list|export`
+
+**Curated, not automatic.** Everything else in Relict is a private index
+of everything the scanner finds; `portfolio` is the one part meant to be
+shown to other people, and it starts empty and stays empty until you add
+to it one project at a time. Nothing appears here because the scanner
+found it; it appears because you ran `relict portfolio add` on it.
+
+```bash
+relict portfolio add <id-or-path>                     # curate a project/tool record
+relict portfolio add <id> --name "..." --tagline "..." --url "https://github.com/..."
+relict portfolio list                                 # see what's currently curated
+relict portfolio remove <id-or-path>                  # drop it again
+relict portfolio export                               # write dashboard/dist/portfolio.json
+relict portfolio export --out somewhere/else.json      # or to a path of your choosing
+```
+
+Only `project`/`tool` records can be added; the portfolio is a list of
+things to show off, not individual files. `--name`/`--tagline`/`--url`
+override the record's own name/description and add a public link-out URL
+the scanner can't infer on its own; leaving them off falls back to
+whatever the scan already extracted.
+
+`relict portfolio export` writes a separate file, `portfolio.json`, next
+to (but never instead of) `data.json`. It contains only what you curated:
+no local filesystem paths, no file-level records, nothing beyond name,
+tagline, type, language, URL, and capabilities for each entry. This is the
+one file in Relict actually meant to be deployed somewhere public (a
+static host, GitHub Pages, Vercel); `data.json` (the full private graph
+from `relict map`) is not, and must never be the thing you ship there.
+
+**Curating something here does not mean it's ready to publish.** Read
+`portfolio.json`'s actual contents before deploying it anywhere; the
+command writes what you told it to, not a judgment that the project is
+presentable.
+
+In the dashboard, toggle "Portfolio" in the header to see this as a card
+grid instead of the graph. If nothing has been curated yet, it says so
+plainly rather than showing a blank screen.
+
 ## `relict show <id-or-path>`
 
 Full record for one tool/project/skill/etc., plus every relationship it

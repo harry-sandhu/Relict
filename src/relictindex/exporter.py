@@ -13,6 +13,7 @@ just not drawn as its own node.
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 from . import db as db_mod
@@ -145,6 +146,37 @@ def export_graph(conn, out_path: Path) -> dict:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(graph, default=str))
     return graph
+
+
+def export_portfolio(conn, out_path: Path) -> dict:
+    """Exports only what the user has explicitly curated with `relict
+    portfolio add`, in a shape safe to deploy publicly: no local filesystem
+    paths, no file-level noise, nothing the scanner picked up on its own.
+    This is a different file from export_graph's data.json on purpose --
+    the two must never be confused with each other."""
+    entries = db_mod.list_portfolio_entries(conn)
+    projects: list[dict] = []
+    for e in entries:
+        r = conn.execute("SELECT * FROM records WHERE id = ?", (e["record_id"],)).fetchone()
+        if not r:
+            continue  # curated record no longer exists in the index; skip rather than guess
+        try:
+            capabilities = json.loads(r["capabilities"]) if r["capabilities"] else []
+        except (TypeError, ValueError):
+            capabilities = []
+        projects.append({
+            "id": r["id"],
+            "name": e["display_name"] or r["name"],
+            "tagline": e["tagline"] or r["description"],
+            "type": r["record_type"],
+            "language": r["language"],
+            "url": e["public_url"],
+            "capabilities": capabilities,
+        })
+    portfolio = {"generatedAt": time.time(), "projects": projects}
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(portfolio, default=str))
+    return portfolio
 
 
 def _node_from_record(r) -> dict:

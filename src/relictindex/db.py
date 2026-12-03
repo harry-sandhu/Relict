@@ -94,6 +94,20 @@ CREATE TABLE IF NOT EXISTS embeddings (
     created_at REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_embeddings_model ON embeddings(model_name);
+
+-- Populated only by `relict portfolio add`, one record at a time, explicit
+-- and curated: nothing appears here just because the scanner found it.
+-- This is the only data in Relict meant to ever be exported somewhere
+-- public (see exporter.export_portfolio / `relict portfolio export`) --
+-- deliberately a separate, opt-in table from the full private index, which
+-- stays local-only (`relict map`'s data.json is never this).
+CREATE TABLE IF NOT EXISTS portfolio_entries (
+    record_id TEXT PRIMARY KEY,
+    added_at REAL NOT NULL,
+    display_name TEXT,
+    tagline TEXT,
+    public_url TEXT
+);
 """
 
 
@@ -325,3 +339,27 @@ def finish_scan_run(conn: sqlite3.Connection, run_id: int, **kwargs) -> None:
     fields = ", ".join(f"{k}=:{k}" for k in kwargs)
     conn.execute(f"UPDATE scan_runs SET {fields} WHERE id=:id", {**kwargs, "id": run_id})
     conn.commit()
+
+
+def upsert_portfolio_entry(conn: sqlite3.Connection, record_id: str, display_name: str | None = None,
+                            tagline: str | None = None, public_url: str | None = None) -> None:
+    conn.execute(
+        """
+        INSERT INTO portfolio_entries (record_id, added_at, display_name, tagline, public_url)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(record_id) DO UPDATE SET
+            display_name=excluded.display_name, tagline=excluded.tagline, public_url=excluded.public_url
+        """,
+        (record_id, time.time(), display_name, tagline, public_url),
+    )
+    conn.commit()
+
+
+def remove_portfolio_entry(conn: sqlite3.Connection, record_id: str) -> bool:
+    cur = conn.execute("DELETE FROM portfolio_entries WHERE record_id = ?", (record_id,))
+    conn.commit()
+    return cur.rowcount > 0
+
+
+def list_portfolio_entries(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    return conn.execute("SELECT * FROM portfolio_entries ORDER BY added_at").fetchall()

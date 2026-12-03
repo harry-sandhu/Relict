@@ -175,6 +175,16 @@ to the CLI; see [`docs/CLAUDE_INTEGRATION.md`](docs/CLAUDE_INTEGRATION.md)'s
 read-only: none of them scan, embed, watch, or write anything, and it
 makes no network calls of its own.
 
+`relict portfolio` (curated, empty by default, no extra required) is a
+different kind of thing from everything above: the rest of Relict is a
+private index, and `relict map`'s `data.json` stays local-only, full stop.
+`relict portfolio add <id-or-path>` lets you deliberately curate a list of
+your own projects, one at a time, into a separate `portfolio.json`
+(see [`docs/USAGE.md`](docs/USAGE.md)) that contains no local filesystem
+paths and no file-level noise, the one output in Relict actually meant to
+be deployed somewhere public. Curating a project into it doesn't mean it's
+ready to publish; read what you're adding before you deploy it anywhere.
+
 ## License
 
 [PolyForm Noncommercial 1.0.0](LICENSE): free for any noncommercial use

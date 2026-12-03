@@ -17,7 +17,9 @@ src/relictindex/
                 detects duplicate content across locations, marks removed
                 files as `missing` (never deletes)
   db.py         SQLite schema, upserts, FTS5 search, stats, embedding storage
-  exporter.py   SQLite -> single data.json for the dashboard
+  exporter.py   SQLite -> data.json (full private graph) and, from the
+                separate curated `portfolio_entries` table, portfolio.json
+                (the only output meant to ever be deployed publicly)
   server.py     localhost-only static file server (stdlib http.server)
   embeddings.py opt-in semantic search: sentence-transformers (lazy import,
                 raises a clear error if the `embeddings` extra isn't

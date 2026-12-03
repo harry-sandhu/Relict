@@ -5,7 +5,7 @@ import JumpCombobox from "./JumpCombobox";
 import RelictMark from "./RelictMark";
 import Splash from "./Splash";
 import { useTheme } from "./useTheme";
-import { GraphData, GraphNode, STATUS_COLORS, TYPE_COLORS, statusForScanStatus } from "./types";
+import { GraphData, GraphNode, PortfolioData, STATUS_COLORS, TYPE_COLORS, statusForScanStatus } from "./types";
 import "./styles.css";
 
 const ALL_TYPES = Object.keys(TYPE_COLORS);
@@ -64,6 +64,62 @@ function readUrlState(): { focus: string | null; hops: 1 | 2 } {
   return { focus, hops };
 }
 
+function PortfolioView({ data, fetchFailed }: { data: PortfolioData | null; fetchFailed: boolean }) {
+  if (fetchFailed || !data) {
+    return (
+      <div className="portfolioShell">
+        <div className="portfolioEmpty">
+          <h2>Portfolio is empty</h2>
+          <p>
+            Nothing has been curated yet. Run <code>relict portfolio add &lt;id-or-path&gt;</code> for each
+            project you want to show here, then <code>relict portfolio export</code> to refresh this view.
+          </p>
+          <p className="scopeNote">
+            This is a separate, opt-in list: nothing from the private index below appears here automatically.
+          </p>
+        </div>
+      </div>
+    );
+  }
+  if (data.projects.length === 0) {
+    return (
+      <div className="portfolioShell">
+        <div className="portfolioEmpty">
+          <h2>Portfolio is empty</h2>
+          <p>
+            Run <code>relict portfolio add &lt;id-or-path&gt;</code> to curate projects here, then{" "}
+            <code>relict portfolio export</code> to refresh this view.
+          </p>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="portfolioShell">
+      <div className="portfolioGrid">
+        {data.projects.map((p) => (
+          <article key={p.id} className="portfolioCard">
+            <div className="portfolioCardHead">
+              <span className="dot" style={{ background: TYPE_COLORS[p.type]?.light ?? TYPE_COLORS.project.light }} />
+              <h3>{p.name}</h3>
+            </div>
+            {p.tagline && <p className="portfolioTagline">{p.tagline}</p>}
+            <div className="portfolioMeta">
+              {p.language && <span className="portfolioBadge">{p.language}</span>}
+              <span className="portfolioBadge muted">{p.type}</span>
+            </div>
+            {p.url && (
+              <a className="portfolioLink" href={p.url} target="_blank" rel="noreferrer">
+                View project →
+              </a>
+            )}
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [data, setData] = useState<GraphData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +132,10 @@ export default function App() {
   const [minDegree, setMinDegree] = useState(0);
   const [orphansOnly, setOrphansOnly] = useState(false);
   const [viewStack, setViewStack] = useState<string[]>([]);
+  const [portfolioMode, setPortfolioMode] = useState(false);
+  const [portfolio, setPortfolio] = useState<PortfolioData | null>(null);
+  const [portfolioFetchFailed, setPortfolioFetchFailed] = useState(false);
+  const portfolioFetchedRef = useRef(false);
   // Captured once, synchronously, before any effect runs -- the write-effect
   // below (which syncs viewStack -> URL) fires on the very first mount with
   // the empty default state and will otherwise wipe this query string via
@@ -97,6 +157,21 @@ export default function App() {
       .then(setData)
       .catch((e) => setError(String(e)));
   }, []);
+
+  // Portfolio mode reads a wholly separate file from the private graph's
+  // data.json, fetched lazily the first time the toggle is opened rather
+  // than always, so a plain `relict map` session never even requests it.
+  useEffect(() => {
+    if (!portfolioMode || portfolioFetchedRef.current) return;
+    portfolioFetchedRef.current = true;
+    fetch("./portfolio.json")
+      .then((r) => {
+        if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+        return r.json();
+      })
+      .then(setPortfolio)
+      .catch(() => setPortfolioFetchFailed(true));
+  }, [portfolioMode]);
 
   // Deep-linking: a URL like ?focus=<id>&hops=2 restores that exact local
   // view on load, so a link to "what depends on react" is actually
@@ -344,6 +419,13 @@ export default function App() {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
+        <button
+          className={`iconToggle ${portfolioMode ? "active" : ""}`}
+          onClick={() => setPortfolioMode((v) => !v)}
+          title="Switch to the curated public portfolio view"
+        >
+          Portfolio
+        </button>
         <button className={`iconToggle ${statsOpen ? "active" : ""}`} onClick={() => (statsOpen ? setStatsOpen(false) : openStats())}>
           Stats
         </button>
@@ -361,6 +443,9 @@ export default function App() {
         </a>
       </header>
 
+      {portfolioMode ? (
+        <PortfolioView data={portfolio} fetchFailed={portfolioFetchFailed} />
+      ) : (
       <div className="graphShell">
         <GraphView
           ref={graphRef}
@@ -679,6 +764,7 @@ export default function App() {
           </button>
         </div>
       </div>
+      )}
     </div>
   );
 }

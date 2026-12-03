@@ -78,6 +78,25 @@ export interface GraphData {
   edges: GraphEdge[];
 }
 
+// Portfolio mode reads a separate file (./portfolio.json), never ./data.json.
+// It only ever contains what the user explicitly curated with
+// `relict portfolio add`, already scrubbed of local filesystem paths by
+// exporter.export_portfolio -- see docs/USAGE.md.
+export interface PortfolioProject {
+  id: string;
+  name: string;
+  tagline: string | null;
+  type: string;
+  language: string | null;
+  url: string | null;
+  capabilities: string[];
+}
+
+export interface PortfolioData {
+  generatedAt: unknown;
+  projects: PortfolioProject[];
+}
+
 // Validated categorical palette (dataviz skill reference instance), assigned
 // in the documented fixed slot order. external_dependency deliberately gets
 // no categorical slot -- it's a secondary/"other" entity, rendered muted.

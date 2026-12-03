@@ -19,6 +19,7 @@ from .server import serve_dashboard
 RELICT_ROOT = Path(__file__).resolve().parents[2]
 DASHBOARD_DIST = RELICT_ROOT / "dashboard" / "dist"
 DASHBOARD_DATA = DASHBOARD_DIST / "data.json"
+DASHBOARD_PORTFOLIO = DASHBOARD_DIST / "portfolio.json"
 DASHBOARD_SRC = RELICT_ROOT / "dashboard"
 MIN_PYTHON = (3, 11)
 
@@ -276,6 +277,74 @@ def cmd_mcp_server(args: argparse.Namespace) -> int:
     return mcp_server_mod.main()
 
 
+PORTFOLIO_RECORD_TYPES = ("project", "tool")
+
+
+def cmd_portfolio_add(args: argparse.Namespace) -> int:
+    """Curated and explicit: adds exactly one record to the opt-in portfolio
+    table. Nothing is ever added automatically by a scan. Only project/tool
+    records are accepted -- the portfolio is a list of things to show off,
+    not individual files."""
+    conn = db_mod.connect()
+    row = db_mod.get_record(conn, args.id)
+    if not row:
+        print(f"No record found for '{args.id}'", file=sys.stderr)
+        return 1
+    if row["record_type"] not in PORTFOLIO_RECORD_TYPES:
+        print(
+            f"'{args.id}' is a {row['record_type']} record. Portfolio entries must be "
+            f"one of: {', '.join(PORTFOLIO_RECORD_TYPES)}.",
+            file=sys.stderr,
+        )
+        return 1
+    db_mod.upsert_portfolio_entry(conn, row["id"], display_name=args.name, tagline=args.tagline, public_url=args.url)
+    print(f"Added to portfolio: {row['name'] or row['id']}")
+    print("Run `relict portfolio export` and review the output before deploying anywhere.")
+    return 0
+
+
+def cmd_portfolio_remove(args: argparse.Namespace) -> int:
+    conn = db_mod.connect()
+    row = db_mod.get_record(conn, args.id)
+    record_id = row["id"] if row else args.id
+    removed = db_mod.remove_portfolio_entry(conn, record_id)
+    if not removed:
+        print(f"'{args.id}' was not in the portfolio.", file=sys.stderr)
+        return 1
+    print(f"Removed from portfolio: {args.id}")
+    return 0
+
+
+def cmd_portfolio_list(args: argparse.Namespace) -> int:
+    conn = db_mod.connect()
+    entries = db_mod.list_portfolio_entries(conn)
+    if not entries:
+        print("Portfolio is empty. Add a project with: relict portfolio add <id-or-path>")
+        return 0
+    for e in entries:
+        row = db_mod.get_record(conn, e["record_id"])
+        name = e["display_name"] or (row["name"] if row else e["record_id"])
+        status = "" if row else "  (record no longer in index)"
+        print(f"{e['record_id']}  {name}{status}")
+    return 0
+
+
+def cmd_portfolio_export(args: argparse.Namespace) -> int:
+    """Writes the privacy-scrubbed portfolio.json: curated entries only,
+    no local filesystem paths, no file-level records. This is the one file
+    in Relict meant to ever be deployed somewhere public -- data.json (the
+    full private graph from `relict map`) never is."""
+    from .exporter import export_portfolio
+
+    conn = db_mod.connect()
+    out_path = Path(args.out) if args.out else DASHBOARD_PORTFOLIO
+    portfolio = export_portfolio(conn, out_path)
+    print(f"Exported {len(portfolio['projects'])} curated project(s) to {out_path}")
+    print("Read the file before deploying it anywhere -- curating a project here doesn't")
+    print("mean it's ready to publish; that's still your call.")
+    return 0
+
+
 def cmd_map(args: argparse.Namespace) -> int:
     conn = db_mod.connect()
     if not DASHBOARD_DIST.is_dir():
@@ -443,6 +512,35 @@ def build_parser() -> argparse.ArgumentParser:
              "Requires the 'mcp' extra. Every exposed tool is read-only.",
     )
     sp.set_defaults(func=cmd_mcp_server)
+
+    sp = sub.add_parser(
+        "portfolio",
+        help="Curate a safe-to-publish subset of your own projects (see docs/USAGE.md). "
+             "Empty by default; nothing is added without an explicit `add`.",
+    )
+    portfolio_sub = sp.add_subparsers(dest="portfolio_command", required=True)
+
+    psp = portfolio_sub.add_parser("add", help="Add one project/tool record to the portfolio.")
+    psp.add_argument("id", help="Record id or path, as shown by `relict search`/`relict show`.")
+    psp.add_argument("--name", help="Display name override.")
+    psp.add_argument("--tagline", help="One-line pitch override (default: the record's own description).")
+    psp.add_argument("--url", help="Public URL to link out to (e.g. a GitHub repo).")
+    psp.set_defaults(func=cmd_portfolio_add)
+
+    psp = portfolio_sub.add_parser("remove", help="Remove a record from the portfolio.")
+    psp.add_argument("id", help="Record id or path.")
+    psp.set_defaults(func=cmd_portfolio_remove)
+
+    psp = portfolio_sub.add_parser("list", help="List what's currently curated.")
+    psp.set_defaults(func=cmd_portfolio_list)
+
+    psp = portfolio_sub.add_parser(
+        "export",
+        help="Write the privacy-scrubbed portfolio.json (default: dashboard/dist/portfolio.json). "
+             "Never includes local filesystem paths.",
+    )
+    psp.add_argument("--out", help="Override the output path.")
+    psp.set_defaults(func=cmd_portfolio_export)
 
     sp = sub.add_parser("map", help="Export the graph and serve the visual dashboard.")
     sp.add_argument("--port", type=int, default=8743)
