@@ -359,9 +359,6 @@ export default function App() {
         <a className="credit" href="https://www.youtube.com/@DevinDespair" target="_blank" rel="noreferrer">
           by DevinDespair
         </a>
-        <a className="ytBtn" href="https://www.youtube.com/@DevinDespair" target="_blank" rel="noreferrer">
-          ▶ YouTube
-        </a>
       </header>
 
       <div className="graphShell">
