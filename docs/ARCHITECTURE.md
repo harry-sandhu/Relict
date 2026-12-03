@@ -22,7 +22,13 @@ src/relictindex/
   embeddings.py opt-in semantic search: sentence-transformers (lazy import,
                 raises a clear error if the `embeddings` extra isn't
                 installed), cosine similarity, vector pack/unpack
-  cli.py        `relict scan|search|show|map|status|verify|doctor|embed`
+  watcher.py    opt-in live rescanning: watchdog (lazy import, same error
+                pattern as embeddings.py), debounces a burst of filesystem
+                events into one `indexer.run_scan` call, ignores its own
+                index writes and non-change event types (watchdog's
+                "opened"/"closed_no_write" fire on plain reads) so a rescan
+                never re-triggers itself
+  cli.py        `relict scan|search|show|map|status|verify|doctor|embed|watch`
 
 dashboard/      Vite + React + TypeScript, d3-force graph on <canvas>,
                 reads ./data.json at runtime, no backend required
@@ -49,6 +55,11 @@ integration/
      │
      ├─ relict search / show / status / verify  (direct SQL)
      └─ exporter.export_graph() → dashboard/dist/data.json → browser
+
+ relict watch (opt-in)
+     │  watchdog observes configured roots
+     ▼
+ debounced change  ──►  indexer.run_scan()  (same path as `relict scan`)
 ```
 
 ## Why these choices
@@ -62,6 +73,16 @@ integration/
   'relictindex[embeddings]'` if it's missing. Vectors are stored as packed
   floats in their own `embeddings` table, keyed by `model_name` so a model
   change doesn't silently mix incompatible vectors.
+- **The watcher debounces into one call to the real scan path, not a
+  parallel one**: `relict watch` never reimplements scanning. It waits for
+  a burst of filesystem events to go quiet (default 2 seconds) and then
+  calls `indexer.run_scan` exactly as `relict scan` does, which means every
+  existing safety guarantee (no symlink following, no sensitive-file
+  reads, nothing executed) applies automatically. It also filters out
+  watchdog's "opened"/"closed_no_write" event types and anything under
+  `config.DATA_DIR`, since a rescan reads every file it indexes and writes
+  to its own database file -- without that filter, a rescan would see its
+  own read/write activity as new changes and re-trigger itself forever.
 - **Record id = sha1(absolute path)**: stable across rescans regardless of
   content changes, so incremental updates are plain upserts keyed by path.
 - **Dry run and real scan share one code path** (`indexer.run_scan`): the

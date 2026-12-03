@@ -9,7 +9,10 @@ import pytest
 
 import types
 
-from relictindex import cli, config, db as db_mod, deploys as deploys_mod, embeddings as embeddings_mod, indexer
+from relictindex import (
+    cli, config, db as db_mod, deploys as deploys_mod, embeddings as embeddings_mod, indexer,
+    watcher as watcher_mod,
+)
 
 
 def _capture(func, *args, **kwargs):
@@ -205,6 +208,48 @@ def test_cmd_embed_force_flag_reembeds(scope_for, test_db, monkeypatch):
     rc, out = _capture(cli.cmd_embed, cli.build_parser().parse_args(["embed", "--force"]))
     assert rc == 0
     assert "Already current: 0" in out
+
+
+# ---- cmd_watch ----
+# The real watcher behavior (debounce, actual rescans, the self-feedback-
+# loop regression) is covered end-to-end in tests/test_watcher.py; these
+# only check the CLI wiring -- that cmd_watch passes the right arguments
+# through and surfaces WatcherUnavailable correctly.
+
+def test_cmd_watch_calls_start_watching_with_parsed_args(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        watcher_mod, "start_watching",
+        lambda **kwargs: calls.append(kwargs),
+    )
+    args = cli.build_parser().parse_args(["watch", "--root", "/some/root", "--debounce", "5"])
+    rc = cli.cmd_watch(args)
+    assert rc == 0
+    assert len(calls) == 1
+    assert calls[0]["roots"] == ["/some/root"]
+    assert calls[0]["debounce_seconds"] == 5.0
+
+
+def test_cmd_watch_defaults_to_scope_roots(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        watcher_mod, "start_watching",
+        lambda **kwargs: calls.append(kwargs),
+    )
+    monkeypatch.setattr(config, "load_scope", lambda: config.ScanScope(roots=["/scope/root"]))
+    args = cli.build_parser().parse_args(["watch"])
+    rc = cli.cmd_watch(args)
+    assert rc == 0
+    assert calls[0]["roots"] == ["/scope/root"]
+
+
+def test_cmd_watch_errors_when_extra_not_installed(monkeypatch):
+    def raise_unavailable(**kwargs):
+        raise watcher_mod.WatcherUnavailable("Live watching needs the 'watch' extra, which isn't installed.")
+    monkeypatch.setattr(watcher_mod, "start_watching", raise_unavailable)
+    args = cli.build_parser().parse_args(["watch"])
+    rc, out = _capture(cli.cmd_watch, args)
+    assert rc == 1
 
 
 # ---- cmd_show ----

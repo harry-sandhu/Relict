@@ -64,6 +64,33 @@ relict embed --force         # re-embed everything, e.g. after a model change
 relict search --semantic "find something that resizes images"
 ```
 
+## `relict watch [--root PATH ...] [--debounce SECONDS]`
+
+**Opt-in, requires `pip install 'relictindex[watch]'`.** Watches the
+configured roots and triggers a real `relict scan` automatically once a
+burst of filesystem activity settles, instead of you having to remember to
+re-run `relict scan` by hand. Makes no network calls. Runs in the
+foreground; stop it with Ctrl+C.
+
+```bash
+relict watch                          # watch the configured roots
+relict watch --root ~/projects        # watch a narrower scope
+relict watch --debounce 5             # wait 5s of quiet before rescanning
+```
+
+A burst of saves (editors routinely touch a file several times per save)
+is coalesced into one rescan, not one per file: by default it waits 2
+seconds after the last change before scanning. This is the exact same
+`indexer.run_scan` path `relict scan` uses, so every safety guarantee
+already documented for `scan` applies here unchanged.
+
+A rescan over a large existing index can take several seconds (it rebuilds
+the full-text search index each time, same as `relict scan` does). If you
+interrupt `relict watch` (Ctrl+C) while a rescan is actively running, that
+one in-flight rescan may not finish before the process exits; nothing is
+corrupted either way (SQLite's WAL commit is atomic per write), you'd just
+pick up those particular changes on the next scan or watch run instead.
+
 ## `relict show <id-or-path>`
 
 Full record for one tool/project/skill/etc., plus every relationship it

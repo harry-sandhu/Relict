@@ -161,15 +161,18 @@ network access either makes is downloading the embedding model once,
 the first time it ever runs on a machine; every run after that is fully
 offline, and plain `relict search` (no flag) is untouched by any of this.
 
+`relict watch` (opt-in, requires `pip install 'relictindex[watch]'`)
+watches the configured roots and rescans automatically once a burst of
+filesystem activity settles, instead of needing a manual `relict scan`
+rerun. Makes no network calls; it calls the exact same scan path `relict
+scan` does, so every safety guarantee above applies unchanged.
+
 ## License
 
 [PolyForm Noncommercial 1.0.0](LICENSE): free for any noncommercial use
 (personal, educational, research, nonprofit). For commercial licensing,
 contact devindespair@gmail.com.
 
-Not implemented (noted here rather than silently skipped): a filesystem
-watcher for live updates (`watchdog` is listed as an optional dependency
-but no watcher process exists yet, so rescanning today means re-running
-`relict scan`), and the optional MCP server described in
-`docs/CLAUDE_INTEGRATION.md` (deliberately not built or registered without
-an explicit ask).
+Not implemented (noted here rather than silently skipped): the optional
+MCP server described in `docs/CLAUDE_INTEGRATION.md` (deliberately not
+built or registered without an explicit ask).

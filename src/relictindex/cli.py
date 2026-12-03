@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 from . import config, db as db_mod, deploys as deploys_mod, embeddings as embeddings_mod, indexer
+from . import watcher as watcher_mod
 from .exporter import export_graph
 from .server import serve_dashboard
 
@@ -251,6 +252,21 @@ def cmd_embed(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_watch(args: argparse.Namespace) -> int:
+    """Opt-in only: watches the configured scan roots and triggers a real
+    `relict scan` (the exact same indexer.run_scan path, no parallel logic)
+    after each burst of filesystem activity settles. Requires the 'watch'
+    extra. Makes no network calls -- it only watches local paths."""
+    scope = config.load_scope()
+    roots = [os.path.abspath(os.path.expanduser(r)) for r in (args.root or scope.roots)]
+    try:
+        watcher_mod.start_watching(scope=scope, roots=roots, debounce_seconds=args.debounce)
+    except watcher_mod.WatcherUnavailable as e:
+        print(str(e), file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_map(args: argparse.Namespace) -> int:
     conn = db_mod.connect()
     if not DASHBOARD_DIST.is_dir():
@@ -400,6 +416,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sp.add_argument("--force", action="store_true", help="Re-embed records that already have a current embedding.")
     sp.set_defaults(func=cmd_embed)
+
+    sp = sub.add_parser(
+        "watch",
+        help="Opt-in: watch configured roots and rescan automatically when files settle. "
+             "Requires the 'watch' extra. Makes no network calls.",
+    )
+    sp.add_argument("--root", action="append", help="Override watched root(s). Repeatable.")
+    sp.add_argument("--debounce", type=float, default=watcher_mod.DEBOUNCE_SECONDS,
+                     help=f"Seconds of quiet before a rescan fires (default: {watcher_mod.DEBOUNCE_SECONDS}).")
+    sp.set_defaults(func=cmd_watch)
 
     sp = sub.add_parser("map", help="Export the graph and serve the visual dashboard.")
     sp.add_argument("--port", type=int, default=8743)
